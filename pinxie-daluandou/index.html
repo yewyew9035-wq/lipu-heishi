@@ -34,7 +34,7 @@ body.tv .slot{width:56px;height:74px;font-size:52px;line-height:74px}
 .kb{display:flex;flex-direction:column;gap:6px;margin-top:8px;position:relative}
 .kr{display:flex;gap:5px;justify-content:center}
 .k{flex:1;max-width:46px;height:46px;border:0;border-radius:9px;background:var(--card2);color:var(--tx);font-size:20px;font-weight:800;text-transform:uppercase}
-.k:active{background:var(--ac);color:#111}.k.w{max-width:76px}
+.k:active{background:var(--ac);color:#111}.k.w{max-width:76px}.k.dim{opacity:.22}
 .lock{position:absolute;inset:0;background:rgba(15,18,38,.88);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;text-align:center}
 .eff{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ef{border:2px solid transparent;background:var(--card2);border-radius:12px;padding:10px;text-align:left;color:var(--tx);font-size:14px}
@@ -196,10 +196,15 @@ const EFF={
   shuffle:{emoji:'🔀',name:'乱序',cost:1,desc:'键盘字母被打乱顺序'},
   rush:{emoji:'⏱️',name:'催命',cost:2,desc:'作答时间直接砍半'}
 };
+const HELP={
+  hint:{emoji:'💡',name:'揭示字母',cost:1,desc:'告诉你某一位的字母（每回合最多 2 次）'},
+  excl:{emoji:'🔎',name:'排除字母',cost:1,desc:'划掉 3 个单词里没有的字母（每回合 1 次）'},
+  clean:{emoji:'🧼',name:'解除状态',cost:1,desc:'清除你身上所有被黑的效果'}
+};
 const RULES={start:2,cap:3,base:10,speed:[4,2,1],kill:2,survive:2,surviveCap:4,freezeMs:6000,hintAt:0.45,grace:15000,maxPlayers:8};
 function shuffleArr(a,rnd){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor((rnd||Math.random)()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function norm(s){return String(s||'').toLowerCase().replace(/[^a-z]/g,'')}
-function newState(cfg){return{phase:'lobby',cfg:Object.assign({rounds:8,spellSec:35,planSec:20,resultSec:0,spectator:false},cfg||{}),round:0,players:[],deck:[],cur:null,sab:{},ans:{},draft:{},fx:{},sabLog:[],res:null,t0:0,tp0:0}}
+function newState(cfg){return{phase:'lobby',cfg:Object.assign({rounds:8,spellSec:35,planSec:20,resultSec:0,spectator:false},cfg||{}),round:0,players:[],deck:[],cur:null,sab:{},ans:{},draft:{},fx:{},sabLog:[],res:null,t0:0,tp0:0,help:{},fx0:{}}}
 function activeP(S){return S.players.filter(p=>!p.spec)}
 function ctlIdx(S){if(!S.players.length)return -1;if(!S.players[0].spec)return 0;const p=S.players.find(q=>!q.spec&&q.connected);return p?p.i:-1}
 function startGame(S){S.players.forEach(p=>{p.score=0;p.tokens=RULES.start;p.spent=false;p.st={ok:0,fast:0,made:0,hit:0}});S.round=0;S.res=null;S.phase='lobby'}
@@ -208,7 +213,7 @@ function startRound(S,now,rnd){
   if(!S.deck.length)S.deck=shuffleArr(WORDS.map((_,i)=>i),rnd);
   const w=WORDS[S.deck.pop()];
   S.cur={word:w[0],pos:w[1],zh:w[2],def:w[3],alt:w[4]||null};
-  S.sab={};S.ans={};S.draft={};S.fx={};S.sabLog=[];S.res=null;S.phase='plan';S.tp0=now||0;
+  S.sab={};S.ans={};S.draft={};S.fx={};S.fx0={};S.help={};S.sabLog=[];S.res=null;S.phase='plan';S.tp0=now||0;
 }
 function waiting(p,now){return p.connected||(now-(p.dcAt||0)<RULES.grace)}
 function submitSab(S,i,m){
@@ -231,10 +236,28 @@ function beginSpell(S,now){
       S.sabLog.push({from:p.i,to:s.target,type:s.type});
     }
   });
-  S.t0=now;S.phase='spell';
+  S.fx0=JSON.parse(JSON.stringify(S.fx));S.help={};S.t0=now;S.phase='spell';
 }
 function spellMs(S){return S.cfg.spellSec*1000}
 function dl(S,i){return S.t0+spellMs(S)*(hasFx(S,i,'rush')?0.5:1)}
+function useHelp(S,i,type,now,rnd){
+  rnd=rnd||Math.random;const p=S.players[i],h=HELP[type];
+  if(S.phase!=='spell'||!p||p.spec||!h||p.tokens<h.cost)return false;
+  if((S.ans[i]&&S.ans[i].final)||now>dl(S,i))return false;
+  const H=S.help[i]=S.help[i]||{reveal:[],excl:[],n:0},w=S.cur.word;
+  if(type==='hint'){
+    if(H.reveal.length>=2)return false;
+    const c=[];for(let k=1;k<w.length;k++)if(!H.reveal.some(r=>r.pos===k))c.push(k);
+    if(!c.length)return false;const pos=c[Math.floor(rnd()*c.length)];H.reveal.push({pos,ch:w[pos]});
+  }else if(type==='excl'){
+    if(H.excl.length)return false;
+    const bad='abcdefghijklmnopqrstuvwxyz'.split('').filter(c=>!w.includes(c)&&!(S.cur.alt||'').includes(c));
+    H.excl=shuffleArr(bad,rnd).slice(0,3);
+  }else{
+    if(!(S.fx[i]||[]).length)return false;S.fx[i]=[];H.cleaned=true;
+  }
+  p.tokens-=h.cost;p.spent=true;H.n++;return true;
+}
 function submitAns(S,i,text,final,now){
   if(S.phase!=='spell')return false;
   const p=S.players[i];if(!p||p.spec)return false;
@@ -251,7 +274,7 @@ function resolve(S){
     const f=S.ans[p.i],d=S.draft[p.i];let text='',t=dl(S,p.i)-S.t0;
     if(f){text=f.text;t=f.t}else if(d)text=d.text;
     if(hasFx(S,p.i,'freeze'))t=Math.max(t,RULES.freezeMs);
-    return{i:p.i,text,ok:text.length>0&&accept.includes(text),t,fx:(S.fx[p.i]||[]).slice(),rank:0,pts:{base:0,speed:0,kill:0,survive:0,total:0}};
+    return{i:p.i,text,ok:text.length>0&&accept.includes(text),t,fx:((S.fx0&&S.fx0[p.i])||[]).slice(),h:(S.help[p.i]&&S.help[p.i].n)||0,rank:0,pts:{base:0,speed:0,kill:0,survive:0,total:0}};
   });
   ent.filter(e=>e.ok).sort((a,b)=>a.t-b.t||a.i-b.i).forEach((e,k)=>{e.rank=k+1;e.pts.base=RULES.base;e.pts.speed=RULES.speed[k]||0});
   const by={};ent.forEach(e=>by[e.i]=e);
@@ -300,6 +323,8 @@ function viewFor(S,i,now){
       remainMs:Math.max(0,end-now),totalMs:end-S.t0,fx:myfx,
       freezeLeftMs:myfx.includes('freeze')?Math.max(0,S.t0+RULES.freezeMs-now):0,
       seed:S.round*977+i*131+7,submitted:!!(a&&a.final),myText:a?a.text:(d?d.text:'')};
+    const H=S.help[i]||{reveal:[],excl:[],n:0};
+    v.spell.help=spec?null:{reveal:H.reveal.slice(),excl:H.excl.slice(),canClean:myfx.length>0,hv:H.n||0};
   }
   if(S.phase==='result'&&S.res){v.res=S.res}
   if(S.phase==='final'){v.awards=awards(S)}
@@ -312,7 +337,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const EMOJI=['🦊','🐼','🐸','🐙','🦄','🐯','🐧','🦉','🐳'],COLORS=['#ff8787','#74c0fc','#8ce99a','#ffd43b','#da77f2','#ffa94d','#66d9e8','#b197fc','#a9e34b'];
 const CODECH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const VER='1.3';const OL={};const RC={joined:false,n:0};
+const VER='1.4';const OL={};const RC={joined:false,n:0};
 function app(h){const a=$('app');if(a)a.innerHTML=h}
 function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -413,6 +438,7 @@ function olAct(i,m){
     case'start':if(ctl&&S.phase==='lobby'&&activeP(S).length>=2)olStartGame();break;
     case'sab':if(submitSab(S,i,m))olCheckPlan();else olBroadcast();break;
     case'ans':if(submitAns(S,i,m.text,!!m.final,Date.now())){if(m.final){olBroadcast();olCheckSpell()}}break;
+    case'help':if(useHelp(S,i,m.type,Date.now()))olBroadcast();break;
     case'next':if(ctl&&S.phase==='result')olNext();break;
     case'again':if(ctl&&S.phase==='final'){S.phase='lobby';olBroadcast()}break;
   }
@@ -503,7 +529,7 @@ function olRender(v){
   OL.view=v;const me=v.players[v.me],spec=!!(me&&me.spec);
   if(document.body&&document.body.classList)document.body.classList[spec?'add':'remove']('tv');
   const key=v.phase+v.round+(spec?'s':'p');
-  if(v.phase==='spell'&&!spec&&OL.key===key&&OL.sentShown===v.spell.submitted){olSpellPatch(v);return}
+  if(v.phase==='spell'&&!spec&&OL.key===key&&OL.sentShown===v.spell.submitted&&OL.hv===v.spell.help.hv){olSpellPatch(v);return}
   if(v.phase==='plan'&&!spec&&OL.key===key&&OL.planMine===!!v.plan.sent&&$('sl2')){const e=$('sl2');e.innerHTML=scoreList(v,true);OL.view=v;return}
   OL.key=key;clearInterval(OL.tk);
   if(spec)return olSpec(v);
@@ -532,7 +558,7 @@ function olLobby(v){
   <div class="row" style="margin:6px 0">拼写时间<span class="sp"></span>${sel('c_s',[25,35,45],v.cfg.spellSec,x=>x+' 秒')}</div>
   <div class="row" style="margin:6px 0">谈判/出手时间<span class="sp"></span>${sel('c_p',[15,20,30],v.cfg.planSec,x=>x+' 秒')}</div>
   <div class="row" style="margin:6px 0">揭晓后自动下一回合<span class="sp"></span>${sel('c_a',[0,10,15,25],v.cfg.resultSec,x=>x?x+' 秒':'手动')}</div></div>
-  <div class="card sub">规则：每回合先看到单词长度和词性，谈判后暗中选人使坏（每次消耗 🎟️ 令牌）；然后所有人同时看中文释义 + 英文解释拼写。拼对 10 分，越快越高；使坏成功 +2；被黑仍拼对 +2。🎟️ 本回合没用就 +1。</div>
+  <div class="card sub">规则：每回合先看到单词长度和词性，谈判后暗中选人使坏（每次消耗 🎟️ 令牌）；然后所有人同时看中文释义 + 英文解释拼写。拼对 10 分，越快越高；使坏成功 +2；被黑仍拼对 +2。🎟️ 本回合没用就 +1。拼写时还能花令牌求助：揭示字母 / 排除字母 / 解除被黑状态。</div>
   ${v.ctl?`<button class="btn" ${n<2?'disabled':''} onclick="olSend({t:'start'})">${n<2?'至少 2 位玩家':'开始游戏'}</button>`:'<div class="card c sub">等待房主开始…</div>'}`);
   qrInto();
 }
@@ -569,13 +595,15 @@ function olSpell(v){
   const S=v.spell;
   if(OL.dk!==v.round){OL.dk=v.round;OL.draft=S.myText||''}
   else if(S.myText&&!OL.draft)OL.draft=S.myText;
-  OL.sentShown=S.submitted;OL.deadline=Date.now()+S.remainMs;OL.frozenUntil=Date.now()+S.freezeLeftMs;
-  const L=layoutFor(v);
+  OL.hv=S.help.hv;OL.sentShown=S.submitted;OL.deadline=Date.now()+S.remainMs;OL.frozenUntil=Date.now()+S.freezeLeftMs;
+  const L=layoutFor(v),HP=S.help,tk=v.players[v.me].tokens;
+  const dis={hint:tk<1||HP.reveal.length>=2||HP.reveal.length>=S.len-1,excl:tk<1||HP.excl.length>0,clean:tk<1||!HP.canClean};
+  const helpbar=S.submitted?'':`<div class="card"><div class="row"><b>🆘 求助</b><span class="sub">用令牌换帮助</span><span class="sp"></span><span class="tag">🎟️${tk}</span></div><div class="tg" style="margin-top:8px">${Object.keys(HELP).map(k=>`<button class="tgb" ${dis[k]?'disabled':''} onclick="olSend({t:'help',type:'${k}'})" title="${HELP[k].desc}">${HELP[k].emoji} ${HELP[k].name}</button>`).join('')}</div>${tk<1?'<div class="sub" style="margin-top:6px">令牌用完了</div>':''}${HP.reveal.length?`<div style="margin-top:6px">💡 ${HP.reveal.map(r=>`第 <b style="color:var(--ac)">${r.pos+1}</b> 位是 <b style="color:var(--ac)">${esc(r.ch.toUpperCase())}</b>`).join('；')}</div>`:''}${HP.excl.length?`<div style="margin-top:4px">🔎 不含：<b style="color:var(--bad)">${HP.excl.map(c=>esc(c.toUpperCase())).join(' ')}</b></div>`:''}${HP.cleaned?'<div style="margin-top:4px">🧼 已清除异常状态</div>':''}</div>`;
   const eff=S.fx.length?`<div class="warn">😈 有人对你出手了：${S.fx.map(k=>EFF[k].emoji+EFF[k].name).join('、')}（不知道是谁）</div>`:'';
   const kb=S.submitted?`<div class="card c"><div class="big pop">✅</div><h2>已提交</h2><div class="sub">等其他人…</div></div>`:
-  `<div class="kb" id="kb">${L.map(r=>`<div class="kr">${r.split('').map(c=>`<button class="k" onclick="olKey('${c}')">${c}</button>`).join('')}</div>`).join('')}
+  `<div class="kb" id="kb">${L.map(r=>`<div class="kr">${r.split('').map(c=>`<button class="k ${HP.excl.includes(c)?'dim':''}" onclick="olKey('${c}')">${c}</button>`).join('')}</div>`).join('')}
   <div class="kr"><button class="k w" onclick="olKey('<')">⌫</button><button class="k w" style="background:var(--ac);color:#111;flex:2;max-width:160px" onclick="olSubmit()">提交 ✔</button></div><div class="lock" id="lk" style="display:none"></div></div>`;
-  app(`${hdr(v)}${eff}<div class="card"><div class="zh">${esc(S.zh)}</div><div class="def">${esc(S.def)}</div><div class="c"><span class="pos">${esc(S.pos)}</span> · ${S.len} 个字母</div><div class="c" style="margin-top:4px" id="hint">${hintLine(S)}</div><div class="slots" id="sl">${slotsHTML(v)}</div></div>${kb}<div class="card" id="dn">${doneLine(v)}</div>`);
+  app(`${hdr(v)}${eff}<div class="card"><div class="zh">${esc(S.zh)}</div><div class="def">${esc(S.def)}</div><div class="c"><span class="pos">${esc(S.pos)}</span> · ${S.len} 个字母</div><div class="c" style="margin-top:4px" id="hint">${hintLine(S)}</div><div class="slots" id="sl">${slotsHTML(v)}</div></div>${kb}${helpbar}<div class="card" id="dn">${doneLine(v)}</div>`);
   tick(OL.deadline,S.totalMs,()=>{if(!OL.view.spell.submitted&&OL.view.phase==='spell')olSubmit(true)});
   lockTick();clearInterval(OL.lkI);OL.lkI=setInterval(lockTick,200);
 }
@@ -615,7 +643,7 @@ function ptsStr(p){const a=[];if(p.base)a.push('拼对 '+p.base);if(p.speed)a.pu
 function resultBody(v){
   const R=v.res;
   return `<div class="card c pop"><div class="sub">正确拼写</div><div class="ans" style="font-size:38px;color:var(--ac);letter-spacing:3px">${esc(R.word)}</div><div>${esc(R.zh)} · <span class="pos">${esc(R.pos)}</span></div></div>
-  <div class="card"><h2>本回合成绩</h2>${R.entries.map(e=>`<div class="pl ${e.i===v.me?'me':''}">${pTag(v,e.i)}<span class="ans">${esc(e.text||'（空）')}</span><span class="tag ${e.ok?'ok':'no'}">${e.ok?'✔ 第'+e.rank+'名 '+(e.t/1000).toFixed(1)+'s':'✘'}</span>${e.fx.map(k=>`<span class="tag">${EFF[k].emoji}</span>`).join('')}<span class="sc">+${e.pts.total}</span></div><div class="sub" style="margin:-2px 0 4px 12px">${ptsStr(e.pts)}</div>`).join('')}</div>
+  <div class="card"><h2>本回合成绩</h2>${R.entries.map(e=>`<div class="pl ${e.i===v.me?'me':''}">${pTag(v,e.i)}<span class="ans">${esc(e.text||'（空）')}</span><span class="tag ${e.ok?'ok':'no'}">${e.ok?'✔ 第'+e.rank+'名 '+(e.t/1000).toFixed(1)+'s':'✘'}</span>${e.fx.map(k=>`<span class="tag">${EFF[k].emoji}</span>`).join('')}${e.h?`<span class="tag">🆘×${e.h}</span>`:''}<span class="sc">+${e.pts.total}</span></div><div class="sub" style="margin:-2px 0 4px 12px">${ptsStr(e.pts)}</div>`).join('')}</div>
   <div class="card"><h2>😈 暗箭揭晓</h2>${R.sabs.length?R.sabs.map(s=>`<div class="pl">${pTag(v,s.from)} → ${pTag(v,s.to)} ${EFF[s.type].emoji}${EFF[s.type].name}<span class="tag ${s.res==='fail'?'ok':'no'}">${s.res==='fail'?'得手 +2':'没拦住'}</span></div>`).join(''):'<div class="sub">本回合没人出手，一片祥和 🕊️</div>'}</div>
   <div class="card"><h2>总分</h2>${scoreList(v,true)}</div>`;
 }
