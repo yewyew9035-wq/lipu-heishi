@@ -423,10 +423,10 @@ function olNextRound(){
   if(S.round>=S.cfg.rounds){S.phase='final';olBroadcast();return}
   startRound(S,Date.now());
   S.th=setTimeout(olBeginSpell,S.cfg.planSec*1000);
-  S.ck=setInterval(olCheckPlan,500);
+  S.ck=setInterval(()=>olCheckPlan(true),500);
   olBroadcast();
 }
-function olCheckPlan(){const S=OL.S;if(S&&S.phase==='plan'&&planDone(S,Date.now()))olBeginSpell();else olBroadcast()}
+function olCheckPlan(quiet){const S=OL.S;if(S&&S.phase==='plan'&&planDone(S,Date.now()))olBeginSpell();else if(!quiet)olBroadcast()}
 function olBeginSpell(){
   const S=OL.S;if(!S||S.phase!=='plan')return;olClear(S);
   beginSpell(S,Date.now());
@@ -503,6 +503,7 @@ function olRender(v){
   if(document.body&&document.body.classList)document.body.classList[spec?'add':'remove']('tv');
   const key=v.phase+v.round+(spec?'s':'p');
   if(v.phase==='spell'&&!spec&&OL.key===key&&OL.sentShown===v.spell.submitted){olSpellPatch(v);return}
+  if(v.phase==='plan'&&!spec&&OL.key===key&&OL.planMine===(v.plan.mine!==undefined)&&$('sl2')){const e=$('sl2');e.innerHTML=scoreList(v,true);OL.view=v;return}
   OL.key=key;clearInterval(OL.tk);
   if(spec)return olSpec(v);
   ({lobby:olLobby,plan:olPlan,spell:olSpell,result:olResult,final:olFinal}[v.phase]||olLobby)(v);
@@ -538,7 +539,7 @@ function olCfg(){olSend({t:'cfg',rounds:+$('c_r').value,spellSec:+$('c_s').value
 function olPlan(v){
   const P=v.plan,me=v.players[v.me];
   if(OL.selK!==v.round){OL.selK=v.round;OL.sel={type:null,target:null}}
-  const s=OL.sel,mine=P.mine;
+  const s=OL.sel,mine=P.mine;OL.planMine=mine!==undefined;
   const effs=Object.keys(EFF);
   let box;
   if(mine!==undefined){
@@ -549,7 +550,7 @@ function olPlan(v){
     <button class="btn" ${s.type&&s.target!=null?'':'disabled'} onclick="olSabGo()">🤫 确认出手</button><div style="height:8px"></div>
     <button class="btn ghost" onclick="olSend({t:'sab',skip:true})">我不出手（省令牌，回合末 +1🎟️）</button>`;
   }
-  app(`${hdr(v)}<div class="card c"><div class="sub">本回合单词</div><div class="slots">${Array.from({length:P.len},()=>'<div class="slot"></div>').join('')}</div><div>${P.len} 个字母 · <span class="pos">${esc(P.pos)}</span></div><div class="sub" style="margin-top:6px">先当面讲讲价、拉拉盟友吧 🗣️ 你有 🎟️${me.tokens}</div></div>${box}<div class="card">${scoreList(v,true)}</div>`);
+  app(`${hdr(v)}<div class="card c"><div class="sub">本回合单词</div><div class="slots">${Array.from({length:P.len},()=>'<div class="slot"></div>').join('')}</div><div>${P.len} 个字母 · <span class="pos">${esc(P.pos)}</span></div><div class="sub" style="margin-top:6px">先当面讲讲价、拉拉盟友吧 🗣️ 你有 🎟️${me.tokens}</div></div>${box}<div class="card" id="sl2">${scoreList(v,true)}</div>`);
   tick(Date.now()+P.remainMs,v.cfg.planSec*1000);
 }
 function olSel(k,x){OL.sel[k]=x;olPlan(OL.view)}
