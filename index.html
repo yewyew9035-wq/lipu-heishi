@@ -100,6 +100,61 @@ const WHY={
  banana:{u:['我朋友看了香蕉的专场，笑得肚子疼','听说有综艺节目要请香蕉当嘉宾'],d:['我去看了一场，段子老得连我奶奶都能接下句','香蕉太熟，演出到一半就烂在台上了']},
  toilet:{u:['我邻居买了送礼，对方高兴得请他吃饭','听说有大企业年会要用它当“伴手礼”'],d:['我同事买了一卷，说擦起来像砂纸','有人发现“镀金”是黄色颜料，已经有人在投诉']}
 };
+POOL.forEach(g=>g.pk='absurd');
+const PACKS=[{id:'absurd',e:'🎪',n:'离谱杂货'},{id:'us',e:'📈',n:'美股（虚构八卦）'},{id:'my',e:'🇲🇾',n:'马来西亚本地'}];
+POOL.push(
+ {pk:'us',k:'aapl',e:'🍎',n:'苹果 AAPL',p:22,up:['传闻：新手机推出“折叠再折叠”，果粉连夜排队！','传闻：苹果宣布耳机可以顺便帮你泡咖啡。'],dn:['传闻：新手机充电线又短了十厘米，评测集体吐槽。','传闻：果粉发现今年的新颜色“和去年一样”。']},
+ {pk:'us',k:'tsla',e:'🚗',n:'特斯拉 TSLA',p:28,up:['传闻：电动车学会了自己找车位，还能自己洗车！','传闻：新车发布会上，车子自己上台讲了个冷笑话。'],dn:['传闻：自动驾驶把乘客直接开到了湖边野餐。','传闻：召回通知又来了，这次是方向盘“太有想法”。']},
+ {pk:'us',k:'nvda',e:'🟩',n:'英伟达 NVDA',p:30,up:['传闻：新显卡太强，连电饭煲都想买一块。','传闻：所有 AI 公司都在排队抢货，黄牛涨价三倍。'],dn:['传闻：新显卡发热量惊人，用户拿来煎蛋被投诉。','传闻：有人说“显卡够用了”，市场瞬间安静。']},
+ {pk:'us',k:'msft',e:'🪟',n:'微软 MSFT',p:24,up:['传闻：办公软件新增“自动帮你回老板消息”功能！','传闻：全球程序员集体表示“这次更新居然没蓝屏”。'],dn:['传闻：系统更新把所有人的桌面背景换成了广告。','传闻：开会软件把静音键做成了“随机静音”。']},
+ {pk:'us',k:'amzn',e:'📦',n:'亚马逊 AMZN',p:20,up:['传闻：无人机送货准确投进了阳台花盆，用户直呼神奇！','传闻：会员日订单爆表，仓库员工累到起飞。'],dn:['传闻：包裹送错地址，邻居收到了一整车卫生纸。','传闻：仓库机器人集体罢工要求“带薪充电”。']},
+ {pk:'us',k:'googl',e:'🔍',n:'谷歌 GOOGL',p:21,up:['传闻：搜索新功能能直接回答“我今天吃什么”。','传闻：新版地图学会了避开所有红灯。'],dn:['传闻：搜索结果第一页全是广告的广告。','传闻：某产品又被官宣“即将关闭”，用户已经习惯了。']},
+ {pk:'us',k:'meta',e:'🕶️',n:'Meta META',p:18,up:['传闻：新款眼镜能让你在会议里“人在心也在”。','传闻：虚拟世界里的房子一夜涨价三倍。'],dn:['传闻：虚拟世界里的演唱会只来了三个人，其中两个是机器人。','传闻：用户集体发现“其实我们不想戴着头盔社交”。']},
+ {pk:'us',k:'nflx',e:'🎬',n:'奈飞 NFLX',p:16,up:['传闻：新剧一上线，全球网友集体通宵追剧！','传闻：“下一集自动播放”被评为年度最危险按钮。'],dn:['传闻：热门剧被腰斩，观众在网上写了一万字抗议书。','传闻：账号共享被查，大家发现原来要自己付钱。']},
+ {pk:'us',k:'coke',e:'🥤',n:'可口可乐 KO',p:9,up:['传闻：新口味“榴莲可乐”意外大卖！','传闻：夏天史上最热，汽水卖到断货。'],dn:['传闻：有研究说“气泡其实没什么用”，销量动摇。','传闻：新包装太好看，没人舍得打开。']},
+ {pk:'us',k:'mcd',e:'🍟',n:'麦当劳 MCD',p:12,up:['传闻：新推出的“套餐的套餐”大受欢迎！','传闻：冰淇淋机居然连续一周没坏，登上新闻。'],dn:['传闻：冰淇淋机又坏了，这次连薯条机也跟着罢工。','传闻：新品“超大汉堡”大到放不进嘴里，被投诉。']}
+);
+POOL.push(
+ {pk:'my',k:'durian',e:'🟡',n:'猫山王榴莲',p:30,up:['传闻：榴莲季提早到来，果园老板笑到合不拢嘴！','传闻：游客团专程飞来吃榴莲，酒店被迫开“榴莲房”。'],dn:['传闻：今年榴莲大丰收，一颗卖得比白菜还便宜。','传闻：电梯里的榴莲味引发邻居集体投诉。']},
+ {pk:'my',k:'nasi',e:'🍚',n:'椰浆饭',p:8,up:['传闻：椰浆饭被评为“最适合当早餐的万能饭”！','传闻：新加坡游客一口气打包十份回去。'],dn:['传闻：椰浆涨价，小贩集体把辣椒酱也涨了。','传闻：有人早餐吃太多椰浆饭，整天都在打瞌睡。']},
+ {pk:'my',k:'tarik',e:'🥛',n:'拉茶',p:6,up:['传闻：拉茶师傅拉出“七层彩虹”，视频爆红！','传闻：下雨天，大家都想来杯热拉茶。'],dn:['传闻：隔壁新开的奶茶店搞买一送一，拉茶摊冷清了。','传闻：有人说拉茶“拉得太高”，洒了客人一身。']},
+ {pk:'my',k:'bkt',e:'🍲',n:'肉骨茶',p:16,up:['传闻：下雨天，肉骨茶店排队排到街口！','传闻：新出“打包版肉骨茶”，上班族抢疯了。'],dn:['传闻：药材价格暴涨，老板说“再涨就只能放汤”。','传闻：大热天没人想喝热汤，档口冷冷清清。']},
+ {pk:'my',k:'laksa',e:'🍜',n:'咖喱叻沙',p:12,up:['传闻：叻沙被外国美食节目评为“最想天天吃的汤面”！','传闻：新店推出“超大碗叻沙”，挑战者排成一队。'],dn:['传闻：叻沙里的虾突然缺货，老板愁眉苦脸。','传闻：有顾客投诉“太辣”，结果第二天又来了三次。']},
+ {pk:'my',k:'roti',e:'🫓',n:'印度煎饼',p:7,up:['传闻：煎饼师傅抛饼抛出新花样，围观人群拍手叫好！','传闻：“咖喱加煎饼”被推荐为宵夜 NO.1。'],dn:['传闻：油价上涨，煎饼摊决定“饼要小一点”。','传闻：煎饼摊旁边新开了一家同款，顾客被分流。']},
+ {pk:'my',k:'kopi',e:'☕',n:'白咖啡',p:9,up:['传闻：白咖啡被评为“早上续命第一名”！','传闻：旅游团集体抢购白咖啡三合一，货架一扫而空。'],dn:['传闻：咖啡豆涨价，一杯咖啡变成“一杯半价的咖啡”。','传闻：全城都在戒咖啡，只剩老板一个人喝。']},
+ {pk:'my',k:'butterfly',e:'💙',n:'蝴蝶豆花',p:11,up:['传闻：蝴蝶豆花加柠檬变紫色，视频在社交媒体爆火！','传闻：下午茶店新增“蓝色饭”，拍照排队。'],dn:['传闻：蝴蝶豆花太蓝，被怀疑“是不是人工染料”。','传闻：新品推出后没人搞得懂怎么变色。']},
+ {pk:'my',k:'pisang',e:'🍌',n:'炸香蕉',p:5,up:['传闻：下午茶时间，炸香蕉摊被一扫而空！','传闻：炸香蕉被搭配冰淇淋，成为网红甜品。'],dn:['传闻：油价上涨，炸香蕉摊决定缩小尺寸。','传闻：一场大雨把夜市摊位全冲散了。']},
+ {pk:'my',k:'klcc',e:'🏙️',n:'双子塔纪念品',p:14,up:['传闻：游客爆满，纪念品店一天卖光整个月的库存！','传闻：新款“会发光的双子塔”冰箱贴一夜爆红。'],dn:['传闻：旅游淡季，纪念品店老板对着空店发呆。','传闻：新款纪念品被发现“其实是别的城市的塔”。']},
+ {pk:'my',k:'tng',e:'💳',n:'Touch n Go 卡',p:18,up:['传闻：新功能能一卡搞定高速、停车、奶茶，全民欢呼！','传闻：假期前大家都来充值，系统差点挤爆。'],dn:['传闻：系统维护，大家在收费站前排起长队。','传闻：卡被发现“放口袋里总是找不到”。']},
+ {pk:'my',k:'mosq',e:'🦟',n:'蚊香',p:6,up:['传闻：雨季到来，蚊子大军压境，蚊香一夜卖断！','传闻：全城蚊子突然变聪明，普通蚊香不管用了，大家抢高级版。'],dn:['传闻：蚊子突然全消失，蚊香变成了摆设。','传闻：新型电蚊拍大热，蚊香被冷落。']}
+);
+Object.assign(WHY,{
+ aapl:{u:['我同事说他表弟在果园……不是，在苹果工厂，说新品已经在调试','听说发布会门票被炒到天价'],d:['我朋友看了评测，说新款和旧款“没什么区别”','听说供应链又出问题，交货要延迟']},
+ tsla:{u:['我邻居说他的车昨晚自己去充电了，早上回来还停得整整齐齐','听说新车订单一天就被抢光'],d:['我朋友说车在路上自己转圈，叫都叫不回来','听说工厂又有新的召回通知']},
+ nvda:{u:['我认识的工程师说他们公司预订了一整仓库的显卡','听说黄牛已经开始囤货，价格再翻一倍'],d:['我朋友说新显卡太热，把冰箱里的雪糕都融了','听说新品并没有预期那么强']},
+ msft:{u:['我同事说新软件真的能自动写周报，老板还夸他','听说下个月有“大客户合同”要公布'],d:['我朋友的电脑昨晚又蓝屏了，进度全丢','听说更新包有 bug，大家都在骂']},
+ amzn:{u:['我室友说下单后一小时就送到了，还附赠小饼干','听说大促订单已经破纪录'],d:['我邻居收到的是别人的包裹，里面居然是三十个卫生纸','听说仓库员工正在讨论罢工']},
+ googl:{u:['我同学说新搜索功能比他妈还懂他','听说有大客户要把全部业务搬过来'],d:['我朋友搜了一整页，全是广告','听说又有产品要“被下线”']},
+ meta:{u:['我朋友戴了新眼镜，说“感觉自己真的在海边”','听说虚拟地产交易火爆'],d:['我同事说戴上头盔十分钟就晕了','听说用户数据又被拿出来讨论了']},
+ nflx:{u:['我朋友说新剧第一集就让他熬夜到天亮','听说全球订阅数又创新高'],d:['我同事说热门剧突然被取消，现在在写抗议信','听说订阅价格又要涨']},
+ coke:{u:['我朋友说新口味第一口就上瘾','听说夏天销量创历史新高'],d:['我同事说现在大家都改喝气泡水了','听说新口味被评“比药还难喝”']},
+ mcd:{u:['我朋友说新套餐便宜到不敢相信','听说冰淇淋机连续一周没坏，要上新闻了'],d:['我同事说冰淇淋机又坏了，薯条机也跟着坏','听说新品被评“吃了一次就够了”']},
+ durian:{u:['我亲眼看到榴莲园老板在数钱，笑得像个孩子','听说外国游客团已经订了机票'],d:['我邻居说今年榴莲多到烂在树下','听说电梯里被投诉的次数创新高']},
+ nasi:{u:['我同事说每天早上都要吃一份才有精神','听说连锁店宣布要开新分店'],d:['我朋友说小贩说椰浆涨价，饭要变小份','听说有人吃了太多，现在改吃面包了']},
+ tarik:{u:['我朋友说他看到拉茶师傅拉出了彩虹，拍了视频','听说下雨天拉茶卖到一滴不剩'],d:['我同事说隔壁奶茶店买一送一，拉茶摊冷清','听说拉茶价格又涨，客人有点不开心']},
+ bkt:{u:['我同事说下雨天肉骨茶店排队排了一个小时','听说有人要开连锁店'],d:['我朋友说天气太热，没人想喝汤','听说药材又涨价了']},
+ laksa:{u:['我朋友说叻沙汤头浓到可以当饮料','听说美食节目要来拍摄'],d:['我邻居说虾缺货，叻沙变成“无虾叻沙”','听说老板被投诉“太辣”，决定减辣']},
+ roti:{u:['我同事说师傅抛饼抛出了新花样，路人都拍手','听说宵夜档大家都在点煎饼'],d:['我朋友说油价涨了，饼变小了','听说隔壁新开了一家，抢走了一半客人']},
+ kopi:{u:['我同事说他每天早上都靠它续命','听说游客买了一大箱三合一带回家'],d:['我朋友说咖啡豆涨价，一杯贵了一块','听说大家开始改喝茶了']},
+ butterfly:{u:['我朋友说它加柠檬会变紫色，视频有十万点赞','听说下午茶店新加了蓝色套餐'],d:['我同事说有人怀疑是染料，大家有点担心','听说新品没人懂怎么变色，被吐槽']},
+ pisang:{u:['我朋友说下午茶时间炸香蕉摊排队排到街口','听说有人把炸香蕉放在冰淇淋上，爆红'],d:['我同事说油价涨了，香蕉变小了','听说一场大雨把夜市冲散了']},
+ klcc:{u:['我朋友说游客爆满，纪念品店挤得走不动','听说新款发光冰箱贴上市就被抢光'],d:['我同事说淡季没人来，老板坐着发呆','听说新款纪念品被发现印错了']},
+ tng:{u:['我同事说新功能能一卡搞定停车、高速和奶茶','听说假期前大家都排队充值'],d:['我朋友说系统维护，收费站排了长队','听说有人把卡弄丢，找了一整天']},
+ mosq:{u:['我邻居说今年蚊子多到像小型轰炸机','听说雨季提前到来，蚊子大爆发'],d:['我同事说最近一只蚊子都没看到','听说新型电蚊拍大受欢迎，蚊香冷落']}
+});
+const packPool=ids=>POOL.filter(g=>(ids||['absurd']).includes(g.pk));
+const packOk=ids=>Array.isArray(ids)&&ids.length>0&&ids.every(x=>PACKS.some(p=>p.id===x))&&packPool(ids).length>=5;
+const packBar=(ids,fn)=>`<div class="seg" style="flex-wrap:wrap">${PACKS.map(p=>`<button class="${ids.includes(p.id)?'on':''}" onclick="${fn(p.id)}">${p.e} ${p.n} <small>${POOL.filter(g=>g.pk===p.id).length}</small></button>`).join('')}</div>`;
 const whyBox=(gks,open)=>{const list=[...new Set(gks)];return `<details class="card" ${open?'open':''}><summary><b>📝 编故事素材${open?'':'（点开查看）'}</b></summary><p class="sub" style="margin:8px 0">想吹牛或装内幕人，可以照着这些编（和真相无关）：</p>${list.map(k=>{const W=WHY[k],g=POOL.find(x=>x.k===k);return `<div class="log"><b>${g.e} ${g.n}</b><br>📈 ${esc(W.u[0])}<br>📈 ${esc(W.u[1])}<br>📉 ${esc(W.d[0])}<br>📉 ${esc(W.d[1])}</div>`}).join('')}</details>`};
 const newsList=rs=>rs.map(r=>`<div class="news" style="font-size:16px;padding:12px;margin:8px 0">📰 ${esc(r.text)}</div>`).join('');
 const volTag=g=>g.vol>0.11?'🎢大':g.vol>0.08?'〰️中':'🧘小';
@@ -207,15 +262,16 @@ const hold=p=>GOODS.reduce((s,g)=>s+p.inv[g.k],0);
 
 function setup(){
   clearInterval(tick);
-  const c=window._cfg||(window._cfg={n:4,rounds:8,timer:false,names:EMOJI.slice(0,6).map((e,i)=>'玩家'+(i+1))});
+  const c=window._cfg||(window._cfg={n:4,rounds:8,timer:false,packs:['absurd'],names:EMOJI.slice(0,6).map((e,i)=>'玩家'+(i+1))});
   app(`<button class="btn ghost" style="margin-bottom:8px" onclick="home()">← 返回首页</button><div class="big">🐔🧦🥮🦆🧀</div><h1 style="text-align:center">离谱黑市</h1><p class="sub" style="text-align:center">一台设备传着玩 · 2–6 人 · 靠听八卦和胆量发家致富</p>
   <div class="card"><h2>玩家人数</h2><div class="seg">${[2,3,4,5,6].map(n=>`<button class="${c.n==n?'on':''}" onclick="cfg('n',${n})">${n}</button>`).join('')}</div></div>
   <div class="card"><h2>摊主名字</h2>${Array.from({length:c.n},(_,i)=>`<div class="row" style="margin:6px 0"><span>${EMOJI[i]}</span><input type="text" value="${esc(c.names[i])}" maxlength="8" oninput="window._cfg.names[${i}]=this.value"></div>`).join('')}</div>
+  <div class="card"><h2>题库（可多选混搭）</h2>${packBar(c.packs,id=>`togglePack('${id}')`)}<p class="sub" style="margin:8px 0 0">本局从 ${packPool(c.packs).length} 种商品里抽 5 种。美股八卦纯属虚构，非投资建议。</p></div>
   <div class="card"><h2>回合数</h2><div class="seg">${[6,8,10].map(n=>`<button class="${c.rounds==n?'on':''}" onclick="cfg('rounds',${n})">${n}</button>`).join('')}</div>
   <label class="row" style="margin-top:12px"><input type="checkbox" ${c.timer?'checked':''} onchange="window._cfg.timer=this.checked"> 下单限时 30 秒（手忙脚乱更好笑）</label></div>
   <button class="btn" onclick="start()">开张！</button>
   <div class="card"><details><summary>怎么玩</summary>
-  <p>大家每人 <b>100💰</b>，在黑市倒卖 5 种离谱商品（<b>每局从 14 种里随机抽</b>，初始价格也会浮动）。有时还会遇到全场大事件。结束时 <b>现金 + 货物按市价折算</b> 最多的人获胜。</p>
+  <p>大家每人 <b>100💰</b>，在黑市倒卖 5 种离谱商品（<b>每局从所选题库里随机抽</b>，初始价格也会浮动）。有时还会遇到全场大事件。结束时 <b>现金 + 货物按市价折算</b> 最多的人获胜。</p>
   <p><b>每回合：</b><br>1️⃣ 公布 2–3 条<b>传闻</b>（各涉及一种商品会涨还是跌）——每条都可能是<b>假的</b>，真假各约一半，假的会反着来！<br>
   2️⃣ 设备传一圈，每人偷看一眼；每条传闻各有一位<b>内幕人</b>（不同的人）看到那一条的真相，但没人知道是谁。大家自由讨论，内幕人可以说真话，也可以<b>撒谎</b>。<br>
   3️⃣ 每人秘密下单：按当前价买入或卖出。<br>
@@ -223,10 +279,11 @@ function setup(){
   5️⃣ 随机一位幸运（倒霉）摊主遭遇离谱意外。</p></details></div>`);
 }
 function cfg(k,v){window._cfg[k]=v;setup()}
+function togglePack(id){const c=window._cfg,a=c.packs.includes(id)?c.packs.filter(x=>x!==id):[...c.packs,id];if(packOk(a)){c.packs=a;setup()}}
 
 function start(){
   const c=window._cfg;
-  GOODS=[...POOL].sort(()=>Math.random()-.5).slice(0,5).map(g=>({...g,vol:0.05+Math.random()*0.10}));
+  GOODS=packPool(c.packs).sort(()=>Math.random()-.5).slice(0,5).map(g=>({...g,vol:0.05+Math.random()*0.10}));
   G={n:c.n,rounds:c.rounds,timer:c.timer,round:0,prev:{},maxTrade:{},
     prices:Object.fromEntries(GOODS.map(g=>[g.k,Math.max(2,Math.round(g.p*(0.75+Math.random()*0.5)))])),
     players:Array.from({length:c.n},(_,i)=>({i,name:(c.names[i]||'').trim()||'玩家'+(i+1),cash:100,inv:Object.fromEntries(GOODS.map(g=>[g.k,0])),big:0,bigRound:0,fell:0}))};
@@ -407,7 +464,7 @@ function olHostStart(name,tv){
   OL.peer=peer;OL.isHost=true;OL.code=code;OL.me=0;
   let opened=false;
   peer.on('open',()=>{opened=true;olWake();
-    OL.S={phase:'lobby',cfg:{rounds:8,timer:false,spectator:!!tv,discussSec:tv?60:0,resultSec:tv?20:0},round:0,players:[{i:0,name,conn:null,connected:true,spec:!!tv}],orders:{},ack:{}};
+    OL.S={phase:'lobby',cfg:{rounds:8,timer:false,packs:['absurd'],spectator:!!tv,discussSec:tv?60:0,resultSec:tv?20:0},round:0,players:[{i:0,name,conn:null,connected:true,spec:!!tv}],orders:{},ack:{}};
     olBroadcast();
   });
   peer.on('connection',conn=>{
@@ -462,7 +519,7 @@ function olAct(i,m){
   const S=OL.S;
   const ctl=i===0||(S.cfg.spectator&&i===S.players.findIndex(p=>!p.spec));
   switch(m.t){
-    case'cfg':if(i===0&&S.phase==='lobby'){if([6,8,10].includes(m.rounds))S.cfg.rounds=m.rounds;if(typeof m.timer==='boolean')S.cfg.timer=m.timer;if([0,45,60,90].includes(m.discussSec))S.cfg.discussSec=m.discussSec;if([0,15,20,30].includes(m.resultSec))S.cfg.resultSec=m.resultSec;if(typeof m.spectator==='boolean'){S.cfg.spectator=m.spectator;S.players[0].spec=m.spectator}olBroadcast()}break;
+    case'cfg':if(i===0&&S.phase==='lobby'){if(packOk(m.packs))S.cfg.packs=m.packs;if([6,8,10].includes(m.rounds))S.cfg.rounds=m.rounds;if(typeof m.timer==='boolean')S.cfg.timer=m.timer;if([0,45,60,90].includes(m.discussSec))S.cfg.discussSec=m.discussSec;if([0,15,20,30].includes(m.resultSec))S.cfg.resultSec=m.resultSec;if(typeof m.spectator==='boolean'){S.cfg.spectator=m.spectator;S.players[0].spec=m.spectator}olBroadcast()}break;
     case'start':if(ctl&&S.phase==='lobby'&&S.players.filter(p=>!p.spec).length>=2)olStartGame();break;
     case'ack':if(S.phase==='peek'&&!S.players[i].spec){S.ack[i]=1;olCheckPeek()}break;
     case'forcePeek':if(ctl&&S.phase==='peek')olStartDiscuss();break;
@@ -474,7 +531,7 @@ function olAct(i,m){
 }
 function olStartGame(){
   const S=OL.S;
-  S.goods=[...POOL].sort(()=>Math.random()-.5).slice(0,5).map(g=>({k:g.k,e:g.e,n:g.n,p:g.p,up:g.up,dn:g.dn,vol:0.05+Math.random()*0.10}));
+  S.goods=packPool(S.cfg.packs).sort(()=>Math.random()-.5).slice(0,5).map(g=>({k:g.k,e:g.e,n:g.n,p:g.p,up:g.up,dn:g.dn,vol:0.05+Math.random()*0.10}));
   GOODS=S.goods;
   S.prices=Object.fromEntries(S.goods.map(g=>[g.k,Math.max(2,Math.round(g.p*(0.75+Math.random()*0.5)))]));
   S.goods.forEach(g=>g.base=S.prices[g.k]);
@@ -691,12 +748,13 @@ function olLobby(v){
   const codeCard=host?`<div class="card" style="text-align:center"><p class="sub" style="margin:0 0 6px">${tv?'大家用手机打开网页，选“加入房间”，输入房间码':'让朋友打开网页，选“加入房间”并输入房间码'}${url?'，或扫码：':''}</p><div class="codebig">${esc(v.code)}</div>${url?'<div id="qr" style="display:inline-block;background:#fff;padding:8px;border-radius:10px"></div><p class="sub" style="word-break:break-all;margin:8px 0 0;font-size:13px">'+esc(url)+'</p>':''}</div>`
     :`<div class="card" style="text-align:center"><p class="sub" style="margin:0">已加入房间 <b>${esc(v.code)}</b>！等待开始 ⏳</p></div>`;
   const players=`<div class="card"><h2>玩家（${act.length}/6）</h2>${v.players.map(p=>`<div class="log">${olP(v,p.i)}${p.i===0?` <span class="pill">${p.spec?'大屏':'房主'}</span>`:''}${p.i===v.me?' <span class="pill">你</span>':''}</div>`).join('')}</div>`;
-  const cfg=host?`<div class="card"><h2>回合数</h2><div class="seg">${[6,8,10].map(n=>`<button class="${v.cfg.rounds===n?'on':''}" onclick="olSend({t:'cfg',rounds:${n}})">${n}</button>`).join('')}</div>
+  const pks=v.cfg.packs||['absurd'];
+  const cfg=host?`<div class="card"><h2>题库（可多选混搭）</h2>${packBar(pks,id=>`olSend({t:'cfg',packs:${JSON.stringify(pks.includes(id)?pks.filter(x=>x!==id):[...pks,id])}})`)}<p class="sub" style="margin:8px 0 14px">本局从 ${packPool(pks).length} 种商品里抽 5 种。美股八卦纯属虚构，非投资建议。</p><h2>回合数</h2><div class="seg">${[6,8,10].map(n=>`<button class="${v.cfg.rounds===n?'on':''}" onclick="olSend({t:'cfg',rounds:${n}})">${n}</button>`).join('')}</div>
   <label class="row" style="margin-top:12px"><input type="checkbox" ${v.cfg.timer?'checked':''} onchange="olSend({t:'cfg',timer:this.checked})"> 下单限时 30 秒</label>
   <h2 style="margin-top:14px">讨论时间（到点自动开始下单）</h2><div class="seg">${[[0,'手动'],[45,'45秒'],[60,'60秒'],[90,'90秒']].map(([n,t])=>`<button class="${v.cfg.discussSec===n?'on':''}" onclick="olSend({t:'cfg',discussSec:${n}})">${t}</button>`).join('')}</div>
   <h2 style="margin-top:14px">揭晓停留（到点自动下一天）</h2><div class="seg">${[[0,'手动'],[15,'15秒'],[20,'20秒'],[30,'30秒']].map(([n,t])=>`<button class="${v.cfg.resultSec===n?'on':''}" onclick="olSend({t:'cfg',resultSec:${n}})">${t}</button>`).join('')}</div>
   <label class="row" style="margin-top:12px"><input type="checkbox" ${v.cfg.spectator?'checked':''} onchange="olSend({t:'cfg',spectator:this.checked})"> 📺 大屏模式：这台设备只显示公共信息（接电视/投影），不参与游戏</label></div>`
-    :`<div class="card"><p class="sub" style="margin:0">回合数：${v.cfg.rounds}　限时：${v.cfg.timer?'30 秒':'无'}${v.cfg.spectator?'　有大屏':''}${v.cfg.discussSec?`　讨论 ${v.cfg.discussSec} 秒`:''}</p></div>`;
+    :`<div class="card"><p class="sub" style="margin:0">题库：${pks.map(id=>{const p=PACKS.find(x=>x.id===id);return p?p.e+p.n:''}).join(' ')}　回合数：${v.cfg.rounds}　限时：${v.cfg.timer?'30 秒':'无'}${v.cfg.spectator?'　有大屏':''}${v.cfg.discussSec?`　讨论 ${v.cfg.discussSec} 秒`:''}</p></div>`;
   const start=v.ctl?`<button class="btn" ${act.length<2?'disabled':''} onclick="olSend({t:'start'})">${act.length<2?'至少需要 2 位玩家':'开始游戏 🎮'}</button>`:'';
   app(`<h2>🏠 房间 <span style="letter-spacing:4px">${esc(v.code)}</span></h2>
   ${tv?`<div class="cols"><div>${codeCard}</div><div>${players}${cfg}${start}${act.length>=2?'':''}<p class="sub" style="margin:8px 0 0">不想碰电视？第一位加入的玩家的手机上也会出现“开始游戏”按钮。</p></div></div>`:`${codeCard}${players}${cfg}${start}`}
