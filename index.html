@@ -371,10 +371,10 @@ const RC={joined:false,n:0};
 function ssSet(v){try{v?sessionStorage.setItem('lp_sess',JSON.stringify(v)):sessionStorage.removeItem('lp_sess')}catch(e){}}
 function ssGet(){try{return JSON.parse(sessionStorage.getItem('lp_sess')||'null')}catch(e){return null}}
 async function olWake(){try{if(navigator.wakeLock&&!OL.wl){OL.wl=await navigator.wakeLock.request('screen');OL.wl.addEventListener('release',()=>{OL.wl=null})}}catch(e){}}
-function rcBanner(on){const b=document.body;if(!b||!document.createElement)return;let e=document.getElementById('rcb');if(on){if(!e){e=document.createElement('div');e.id='rcb';e.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#e03131;color:#fff;text-align:center;padding:8px;font-weight:700';b.appendChild(e)}e.textContent='🔌 连接断开，正在重连…'}else if(e&&e.remove)e.remove()}
+function rcBanner(on){const b=document.body;if(!b||!document.createElement)return;let e=document.getElementById('rcb');if(on){if(!e){e=document.createElement('div');e.id='rcb';e.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99;background:#e03131;color:#fff;text-align:center;padding:8px;font-weight:700';b.appendChild(e)}e.textContent='🔌 连接断开，正在重连…（房间码 '+(RC.code||'')+'）'}else if(e&&e.remove)e.remove()}
 if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&OL.peer){olWake();try{if(OL.conn&&OL.conn.open)OL.conn.send({t:'ping'})}catch(e){}}});
 function home(){
-  clearInterval(tick);RC.joined=false;ssSet(null);rcBanner(false);olReset();
+  clearInterval(tick);codeBadge(null);RC.code='';RC.joined=false;ssSet(null);rcBanner(false);olReset();
   app(`<div class="big">🐔🧦🥮🦆🧀</div><h1 style="text-align:center">离谱黑市</h1><p class="sub" style="text-align:center">倒卖离谱商品、听八卦、骗朋友的派对游戏</p>
   <button class="btn" onclick="olHostScreen()">📱 创建联机房间（每人用自己手机）</button><div style="height:10px"></div>
   <button class="btn" style="background:#2e86ab" onclick="olJoinScreen()">🔑 加入房间</button><div style="height:10px"></div>
@@ -383,7 +383,8 @@ function home(){
 }
 function olFatal(msg){
   clearInterval(OL.tk);
-  app(`<div class="card" style="text-align:center;margin-top:40px"><div class="big">😵</div><h2>${esc(msg)}</h2><button class="btn" onclick="home()">回到首页</button></div>`);
+  const c=RC.code,nm=lsGet('lp_name');
+  app(`<div class="card" style="text-align:center;margin-top:40px"><div class="big">😵</div><h2>${esc(msg)}</h2>${c?`<p class="sub">房间码 <b style="font-size:26px;letter-spacing:5px">${esc(c)}</b></p>${nm&&!OL.isHost?`<button class="btn" onclick="olJoin('${esc(c)}','${esc(nm)}')">🔄 重新加入这个房间</button><div style="height:10px"></div>`:''}`:''}<button class="btn ghost" onclick="home()">回到首页</button></div>`);
 }
 function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -594,7 +595,7 @@ function olJoin(code,name,retry){
   code=(code||'').trim().toUpperCase();name=(name||'').trim().slice(0,8);
   if(code.length!==4||!name){olJoinScreen(code);return}
   if(typeof Peer==='undefined'){olFatal('联机组件没加载成功，请检查网络后刷新页面');return}
-  lsSet('lp_name',name);
+  lsSet('lp_name',name);RC.code=code;
   const keep=retry?{draft:OL.draft,dk:OL.dk,view:OL.view}:null;
   olReset();if(keep){OL.draft=keep.draft;OL.dk=keep.dk;OL.view=keep.view}
   if(!retry){RC.joined=false;RC.n=0;app(`<div class="card" style="text-align:center;margin-top:40px"><h2>正在连接房间 ${esc(code)}…</h2></div>`)}
@@ -635,8 +636,15 @@ function olPrices(v){
    return `<tr><td>${g.e} ${g.n}</td><td><b>${now}💰</b></td><td>${volTag(g)}</td><td class="${d>0?'up':d<0?'dn':''}">${pv?(d>0?'▲'+d:d<0?'▼'+(-d):'—'):'—'}</td></tr>`}).join('')}</table>`;
 }
 const olMacro=v=>v.macro?`<div class="news" style="background:linear-gradient(135deg,#ffa8a8,#ff6b6b)">${v.macro.e} ${esc(v.macro.t)}：${esc(v.macro.x)}<br><small style="font-weight:500">（全场事件，结算时生效）</small></div>`:'';
+function codeBadge(code){
+  if(typeof document==='undefined'||!document.createElement||!document.body)return;
+  let e=document.getElementById('rcode');
+  if(!code){if(e&&e.remove)e.remove();return}
+  if(!e){e=document.createElement('div');e.id='rcode';e.style.cssText='position:fixed;right:8px;bottom:8px;z-index:90;background:rgba(0,0,0,.72);color:#fff;border-radius:10px;padding:5px 10px;font-weight:800;letter-spacing:3px;font-size:15px;pointer-events:none';document.body.appendChild(e)}
+  e.textContent='房间 '+code;
+}
 function olRender(v){
-  OL.view=v;clearInterval(OL.ak);
+  OL.view=v;clearInterval(OL.ak);codeBadge(v.code);RC.code=v.code;
   const f={lobby:olLobby,peek:olPeek,discuss:olDiscuss,order:olOrderUI,result:olResult,final:olFinalUI}[v.phase];
   if(v.phase!=='order'){clearInterval(OL.tk);OL.dk=null}
   const appEl=document.getElementById('app');if(appEl)appEl.className=v.spec?'tv':'';
