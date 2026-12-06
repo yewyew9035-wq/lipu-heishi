@@ -39,6 +39,24 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;t
 @media (max-width:760px){.cols{grid-template-columns:1fr}}
 .codebig{font-size:72px;font-weight:900;letter-spacing:14px;margin:6px 0 12px}
 .tv .codebig{font-size:110px}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes stamp{0%{opacity:0;transform:scale(2.4) rotate(-7deg)}60%{opacity:1;transform:scale(.93) rotate(1deg)}100%{opacity:1;transform:none}}
+@keyframes pulse{50%{transform:scale(1.15)}}
+@keyframes float{50%{transform:translateY(-9px)}}
+@keyframes glow{50%{box-shadow:0 0 24px 5px rgba(155,89,255,.6)}}
+@keyframes wobble{0%{opacity:0;transform:scale(.8)}25%{opacity:1;transform:rotate(-4deg)}45%{transform:rotate(4deg)}65%{transform:rotate(-2deg)}85%{transform:rotate(1deg)}100%{opacity:1;transform:none}}
+@keyframes fall{to{transform:translateY(115vh) rotate(540deg)}}
+@keyframes rise{to{transform:translateY(-115vh) rotate(-360deg)}}
+.anim>*{animation:fadeUp .5s both;animation-delay:calc(var(--rvn,0)*.7s*0 + var(--i,0)*.09s)}
+.anim>.rv{animation:stamp .65s both;animation-delay:calc(var(--k,0)*.75s)}
+.anim>*:not(.rv):not(.row){animation-delay:calc(var(--rvn,0)*.75s + var(--i,0)*.1s)}
+.anim .acc{animation:wobble 1s both;animation-delay:calc(var(--rvn,0)*.75s + 1.1s)}
+.big{animation:float 3s ease-in-out infinite}
+.secret{animation:glow 2.4s ease-in-out infinite}
+.timer.low{animation:pulse .6s infinite}
+.btn,.step button{transition:transform .08s}.btn:active{transform:scale(.97)}.step button:active{transform:scale(.82)}
+.fxp{position:fixed;top:-70px;pointer-events:none;z-index:50;animation:fall linear both}
+.fxp.up{top:auto;bottom:-70px;animation-name:rise}
 details summary{cursor:pointer;color:var(--mute)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -109,7 +127,41 @@ function calcMoves(goods,prices,nets,rumors,macro){
   const moves=goods.map(g=>{const c=Math.max(-0.5,Math.min(0.6,ch[g.k]));let np=Math.max(1,Math.round(prices[g.k]*(1+c)));if(np===prices[g.k])np=c>=0||prices[g.k]<=1?prices[g.k]+1:prices[g.k]-1;return {k:g.k,from:prices[g.k],to:np,net:nets[g.k]}});
   return {moves,ripples};
 }
-const moveRows=(goods,moves)=>moves.map(m=>{const g=goods.find(x=>x.k===m.k),pc=Math.round((m.to-m.from)/m.from*100);return `<tr><td>${g.e} ${g.n}<br><small>波动${volTag(g)}</small></td><td>${m.from}→<b>${m.to}</b></td><td class="${m.to>m.from?'up':m.to<m.from?'dn':''}">${pc>0?'+':''}${pc}%</td><td>${m.net>0?'买压+'+m.net:m.net<0?'抛压'+m.net:'—'}</td></tr>`}).join('');
+const moveRows=(goods,moves)=>moves.map(m=>{const g=goods.find(x=>x.k===m.k),pc=Math.round((m.to-m.from)/m.from*100);return `<tr><td>${g.e} ${g.n}<br><small>波动${volTag(g)}</small></td><td>${m.from}→<b class="cnt" data-from="${m.from}" data-to="${m.to}">${m.to}</b></td><td class="${m.to>m.from?'up':m.to<m.from?'dn':''}">${pc>0?'+':''}${pc}%</td><td>${m.net>0?'买压+'+m.net:m.net<0?'抛压'+m.net:'—'}</td></tr>`}).join('');
+const FX={last:null};
+const reduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+function fx(key,rv){
+  const a=$('app');if(!a||!a.classList||FX.last===key)return false;
+  FX.last=key;
+  try{a.style.setProperty('--rvn',rv||0);[...a.children].forEach((el,i)=>el.style.setProperty('--i',i))}catch(e){}
+  a.classList.add('anim');return true;
+}
+function rain(list,n,up,delay){
+  if(reduced())return;const b=document.body;if(!b||!b.appendChild||!document.createElement)return;
+  for(let i=0;i<n;i++){
+    const sp=document.createElement('span');sp.className='fxp'+(up?' up':'');sp.textContent=list[i%list.length];
+    const dur=2.2+Math.random()*2.2,dl=(delay||0)/1000+Math.random()*1.3;
+    sp.style.left=(Math.random()*95)+'vw';sp.style.fontSize=(24+Math.random()*30)+'px';
+    sp.style.animationDuration=dur+'s';sp.style.animationDelay=dl+'s';
+    b.appendChild(sp);setTimeout(()=>sp.remove(),(dl+dur)*1000+300);
+  }
+}
+function countUp(delay){
+  if(reduced()||typeof requestAnimationFrame!=='function')return;
+  const els=[...document.querySelectorAll('#app .cnt')];
+  els.forEach(el=>{el.textContent=el.dataset.from});
+  setTimeout(()=>els.forEach(el=>{const f=+el.dataset.from,t=+el.dataset.to,t0=performance.now();
+    const step=now=>{const k=Math.min(1,(now-t0)/1000);el.textContent=Math.round(f+(t-f)*k);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}),delay);
+}
+function resultFx(goods,moves,macro,rv){
+  const d=(rv||0)*750+400;countUp(d);
+  const ups=[],downs=[];
+  moves.forEach(m=>{const g=goods.find(x=>x.k===m.k),pc=(m.to-m.from)/m.from;if(pc>=.15)ups.push(g.e);if(pc<=-.15)downs.push(g.e)});
+  if(macro)(macro.d>0?ups:downs).push(macro.e);
+  if(ups.length)rain([...ups,'🚀','💰'],18,true,d);
+  if(downs.length)rain([...downs,'📉','💥'],18,false,d+300);
+}
+const FINAL_RAIN=['🎉','🎊','🏆','✨','🥳'];
 let GOODS=[];
 const MACROS=[{e:'🚔',t:'黑市大扫荡',d:-0.15,x:'警察来了，所有商品价格 −15%！'},{e:'🎊',t:'黑市嘉年华',d:0.12,x:'全城狂欢，所有商品价格 +12%！'},{e:'🌪️',t:'龙卷风过境',d:-0.1,x:'仓库被吹散，所有商品价格 −10%！'},{e:'💸',t:'游客涌入',d:0.1,x:'游客来了乱买一通，所有商品价格 +10%！'}];
 const rg=()=>GOODS[Math.floor(Math.random()*GOODS.length)];
@@ -129,7 +181,7 @@ let G=null,tick=null;
 const $=s=>document.getElementById(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pname=p=>`<span class="dot" style="background:${COLORS[p.i]}"></span>${EMOJI[p.i]} ${esc(p.name)}`;
-const app=h=>{$('app').innerHTML=h};
+const app=h=>{const A=$('app');try{A.classList.remove('anim')}catch(e){}A.innerHTML=h};
 const worth=p=>p.cash+GOODS.reduce((s,g)=>s+p.inv[g.k]*G.prices[g.k],0);
 const hold=p=>GOODS.reduce((s,g)=>s+p.inv[g.k],0);
 
@@ -180,6 +232,7 @@ function intro(){
   <div class="card"><h2>📈 今日行情</h2>${priceTable()}<p class="sub" style="margin:8px 0 0;font-size:13px">波动：🎢大 / 〰️中 / 🧘小，是这个商品自己的涨跌脾气。</p></div>
   <div class="card"><h2>🕵️ 先偷看</h2><p style="margin:0">每条传闻各有一位<b>内幕人</b>（不同的人），只知道自己那一条的真相。接下来设备依次传给每个人，每人看一眼就盖上——<b>别人看不出你是不是内幕人</b>。</p></div>
   <button class="btn" onclick="G.pk=0;peekCover()">开始偷看 →</button>`);
+  fx('intro'+G.round);
 }
 function peekCover(){
   const p=G.players[G.pk];
@@ -193,6 +246,7 @@ function peekShow(){
   app(`<h2>📰 今日传闻</h2>${newsList(G.rumors)}`+(mine.length?mine.map(r=>secretHtml(GOODS.find(g=>g.k===r.gk),r)).join(''):notInsider)+
   whyBox(G.rumors.map(r=>r.gk),true)+
   `<button class="btn" onclick="G.pk++;G.pk<G.n?peekCover():discuss()">看完了，盖上 →</button>`);
+  fx('peek'+G.round+':'+G.pk);
 }
 function discuss(){
   app(`<h2>📰 今日传闻</h2>${newsList(G.rumors)}
@@ -200,6 +254,7 @@ function discuss(){
   ${whyBox(G.rumors.map(r=>r.gk),true)}
   <div class="card"><h2>📈 今日行情</h2>${priceTable()}</div>
   <button class="btn" onclick="cover()">讨论完了，开始下单 →</button>`);
+  fx('disc'+G.round);
 }
 function cover(){
   clearInterval(tick);
@@ -262,15 +317,16 @@ function resolve(){
 function result(){
   const P=G.players,L=G.last,end=G.round>=G.rounds;
   app(`<div class="row"><h2 class="sp">第 ${G.round} 天 · 揭晓</h2></div>
-  ${G.rumors.map((r,k)=>{const g=GOODS.find(x=>x.k===r.gk);return `<div class="news" style="font-size:16px;padding:12px;margin:8px 0">${r.real?'✅ 真':'❌ 假'}｜${esc(r.text)}<br><small style="font-weight:500">内幕人：${pname(P[G.insiders[k]])}　${r.real?'':'（被骗的举手 🙋）'}</small></div>`}).join('')}
+  ${G.rumors.map((r,k)=>{const g=GOODS.find(x=>x.k===r.gk);return `<div class="news rv" style="--k:${k};font-size:16px;padding:12px;margin:8px 0">${r.real?'✅ 真':'❌ 假'}｜${esc(r.text)}<br><small style="font-weight:500">内幕人：${pname(P[G.insiders[k]])}　${r.real?'':'（被骗的举手 🙋）'}</small></div>`}).join('')}
   ${G.macro?`<div class="card"><small>${G.macro.e} 全场事件：${G.macro.t}（${G.macro.x}）</small></div>`:''}
   <div class="card"><h2>🧾 大家买了啥</h2>${L.log.join('')}</div>
   <div class="card"><h2>📊 价格变动</h2><table><tr><th>商品</th><th>价格</th><th>涨跌</th><th>买卖压力</th></tr>${moveRows(GOODS,L.moves)}</table>
   <div style="margin-top:8px">${L.ripples.map(t=>`<div class="log">🔗 ${t.text}</div>`).join('')}</div></div>
-  <div class="card"><h2>🎲 离谱意外</h2><p style="margin:0">${L.acc}</p></div>
+  <div class="card acc"><h2>🎲 离谱意外</h2><p style="margin:0">${L.acc}</p></div>
   <div class="card"><h2>🏆 身家排名</h2><table><tr><th>摊主</th><th>现金</th><th>货物</th><th>身家</th></tr>
   ${[...P].sort((a,b)=>worth(b)-worth(a)).map(p=>{const d=worth(p)-L.oldW[p.i];return `<tr><td>${pname(p)}</td><td>${p.cash}</td><td>${hold(p)}</td><td><b>${worth(p)}</b> <small class="${d>=0?'up':'dn'}">${d>=0?'+':''}${d}</small></td></tr>`}).join('')}</table></div>
   <button class="btn" onclick="${end?'finish()':'nextRound()'}">${end?'查看最终结果 🏁':'下一天 →'}</button>`);
+  if(fx('res'+G.round,G.rumors.length))resultFx(GOODS,L.moves,G.macro,G.rumors.length);
 }
 function finish(){
   const P=[...G.players].sort((a,b)=>worth(b)-worth(a));
@@ -281,6 +337,7 @@ function finish(){
   <div class="card"><h2>最终排名</h2>${P.map((p,i)=>`<div class="log row"><b>${['🥇','🥈','🥉'][i]||(i+1)+'.'}</b><span class="sp">${pname(p)}</span><b>${worth(p)}💰</b></div>`).join('')}</div>
   <div class="card"><h2>搞笑奖项</h2>${awards.map(a=>`<div class="log"><b>${a[0]}</b>　${a[1]}</div>`).join('')}</div>
   <button class="btn" onclick="start()">再来一局</button><div style="height:10px"></div><button class="btn ghost" onclick="setup()">返回设置</button><div style="height:10px"></div><button class="btn ghost" onclick="home()">回到首页</button>`);
+  if(fx('final'+Date.now()))rain(FINAL_RAIN,45,false,0);
 }
 // ================= 联机版（PeerJS 点对点，房主为权威） =================
 const OL={};
@@ -298,6 +355,7 @@ function home(){
   <button class="btn" onclick="olHostScreen()">📱 创建联机房间（每人用自己手机）</button><div style="height:10px"></div>
   <button class="btn" style="background:#2e86ab" onclick="olJoinScreen()">🔑 加入房间</button><div style="height:10px"></div>
   <button class="btn ghost" onclick="setup()">🔁 同一台设备传着玩</button>`);
+  fx('home');
 }
 function olFatal(msg){
   clearInterval(OL.tk);
@@ -539,6 +597,12 @@ function olRender(v){
   const appEl=document.getElementById('app');if(appEl)appEl.className=v.spec?'tv':'';
   if(v.spec&&['peek','discuss','order'].includes(v.phase)){olSpec(v)}
   else if(f)f(v);
+  if(v.phase!=='order'){
+    const key=v.phase+':'+v.round+':'+(v.phase==='peek'&&v.peek?(v.peek.acked?'w':'s'):'')+(v.phase==='final'&&v.final?JSON.stringify(v.final.rank):'');
+    const nw=fx(key,v.phase==='result'&&v.res?v.res.rumors.length:0);
+    if(nw&&v.phase==='result')resultFx(v.goods,v.res.moves,v.macro,v.res.rumors.length);
+    if(nw&&v.phase==='final')rain(FINAL_RAIN,45,false,0);
+  }
   if(v.auto!=null&&(v.phase==='discuss'||v.phase==='result')){OL.al=Date.now()+v.auto*1000;OL.ak=setInterval(()=>{const l=Math.max(0,Math.ceil((OL.al-Date.now())/1000));const e=document.getElementById('au');if(e)e.textContent=l;if(l<=0)clearInterval(OL.ak)},500)}
   if(v.ctl&&v.cfg.spectator&&v.me!==0&&appEl&&appEl.insertAdjacentHTML)appEl.insertAdjacentHTML('afterbegin','<div style="text-align:center;margin-bottom:8px"><span class="pill">🎮 你是控制者：这台手机可以点“下一步”按钮</span></div>');
 }
@@ -647,10 +711,10 @@ function olSubmit(){
 }
 function olResult(v){
   const R=v.res,end=v.round>=v.cfg.rounds;
-  const rumors=R.rumors.map(r=>`<div class="news" style="font-size:16px;padding:12px;margin:8px 0">${r.real?'✅ 真':'❌ 假'}｜${esc(r.text)}<br><small style="font-weight:500">内幕人：${olP(v,r.insider)}　${r.real?'':'（被骗的举手 🙋）'}</small></div>`).join('');
+  const rumors=R.rumors.map((r,k)=>`<div class="news rv" style="--k:${k};font-size:16px;padding:12px;margin:8px 0">${r.real?'✅ 真':'❌ 假'}｜${esc(r.text)}<br><small style="font-weight:500">内幕人：${olP(v,r.insider)}　${r.real?'':'（被骗的举手 🙋）'}</small></div>`).join('');
   const trades=`<div class="card"><h2>🧾 大家买了啥</h2>${R.trades.map(t=>`<div class="log">${olP(v,t.i)}：${t.parts||'😴 躺平吃瓜'}</div>`).join('')}</div>`;
   const moves=`<div class="card"><h2>📊 价格变动</h2><table><tr><th>商品</th><th>价格</th><th>涨跌</th><th>买卖压力</th></tr>${moveRows(v.goods,R.moves)}</table><div style="margin-top:8px">${R.ripples.map(t=>`<div class="log">🔗 ${esc(t.text)}</div>`).join('')}</div></div>`;
-  const acc=`<div class="card"><h2>🎲 离谱意外</h2><p style="margin:0">${olP(v,R.acc.i)} ${esc(R.acc.text)}</p></div>`;
+  const acc=`<div class="card acc"><h2>🎲 离谱意外</h2><p style="margin:0">${olP(v,R.acc.i)} ${esc(R.acc.text)}</p></div>`;
   const rank=`<div class="card"><h2>🏆 身家排名</h2><table><tr><th>摊主</th><th>现金</th><th>货物</th><th>身家</th></tr>${R.ranking.map(r=>`<tr><td>${olP(v,r.i)}</td><td>${r.cash}</td><td>${r.hold}</td><td><b>${r.worth}</b> <small class="${r.delta>=0?'up':'dn'}">${r.delta>=0?'+':''}${r.delta}</small></td></tr>`).join('')}</table></div>`;
   const btn=v.spec&&v.auto!=null?'':v.ctl?`<button class="btn" onclick="olSend({t:'next'})">${v.auto!=null?(end?'提前查看最终结果 🏁':'提前进入下一天 →'):(end?'查看最终结果 🏁':'下一天 →')}</button>`:(v.auto!=null?'':'<p class="sub" style="text-align:center">等房主/控制者继续…</p>');
   app(`<div class="row"><h2 class="sp">${v.spec?'📺 ':''}第 ${v.round} 天 · 揭晓</h2>${autoBadge(v,end?'显示最终结果':'进入下一天')}</div>${rumors}${olMacro(v)}`+
