@@ -217,7 +217,7 @@ function calcMoves(goods,prices,nets,rumors,macro){
   goods.forEach(g=>{
     ch[g.k]+=(Math.random()*2-1)*g.vol;
     ch[g.k]+=((g.base-prices[g.k])/g.base)*0.1;
-    if(macro)ch[g.k]+=macro.d;
+    if(macro){ch[g.k]+=macro.d;if(macro.fx&&macro.fx[g.k])ch[g.k]+=macro.fx[g.k]}
   });
   rumors.forEach(r=>{
     const eff=r.real?r.dir*0.22:-r.dir*0.16;ch[r.gk]+=eff;
@@ -279,13 +279,46 @@ function resultFx(goods,moves,macro,rv){
   const d=(rv||0)*750+400;countUp(d);
   const ups=[],downs=[];
   moves.forEach(m=>{const g=goods.find(x=>x.k===m.k),pc=(m.to-m.from)/m.from;if(pc>=.15)ups.push(g.e);if(pc<=-.15)downs.push(g.e)});
-  if(macro)(macro.d>0?ups:downs).push(macro.e);
+  if(macro){const sd=macro.d+Object.values(macro.fx||{}).reduce((a,b)=>a+b,0);(sd>=0?ups:downs).push(macro.e)}
   if(ups.length)rain([...ups,'🚀','💰'],18,true,d);
   if(downs.length)rain([...downs,'📉','💥'],18,false,d+300);
 }
 const FINAL_RAIN=['🎉','🎊','🏆','✨','🥳'];
 let GOODS=[];
 const MACROS=[{e:'🚔',t:'黑市大扫荡',d:-0.15,x:'警察来了，所有商品价格 −15%！'},{e:'🎊',t:'黑市嘉年华',d:0.12,x:'全城狂欢，所有商品价格 +12%！'},{e:'🌪️',t:'龙卷风过境',d:-0.1,x:'仓库被吹散，所有商品价格 −10%！'},{e:'💸',t:'游客涌入',d:0.1,x:'游客来了乱买一通，所有商品价格 +10%！'}];
+
+const PMAC=[
+ {pk:'absurd',e:'🌧️',t:'连续暴雨',x:'全城下大雨：',fx:{umbrella:.3,slippers:-.2,cake:-.08}},
+ {pk:'absurd',e:'🎤',t:'搞笑艺人大赛',x:'全城都在看表演：',fx:{chicken:.2,banana:.22,cactus:.15}},
+ {pk:'absurd',e:'🕯️',t:'万圣节',x:'今晚人人都在找刺激：',fx:{ghost:.3,cactus:.1,pillow:-.1}},
+ {pk:'us',e:'📈',t:'加息消息',x:'利率上调，科技股承压：',fx:{nvda:-.2,tsla:-.2,meta:-.15,coke:.06,mcd:.06}},
+ {pk:'us',e:'🤖',t:'AI 热潮',x:'人人都在谈 AI：',fx:{nvda:.3,msft:.2,googl:.15,meta:.1,amzn:.1}},
+ {pk:'us',e:'🛍️',t:'黑色星期五',x:'全球剁手日：',fx:{amzn:.25,aapl:.12,nflx:-.05,mcd:-.05}},
+ {pk:'us',e:'☀️',t:'超级酷暑',x:'热到不行：',fx:{coke:.2,mcd:.1,nflx:.08,tsla:-.05}},
+ {pk:'my',e:'🌊',t:'水灾预警',x:'连日大雨水浸街：',fx:{mosq:.3,klcc:-.25,pisang:-.15,roti:-.1,tng:-.05}},
+ {pk:'my',e:'🌴',t:'榴莲大丰收',x:'榴莲多到卖不完：',fx:{durian:-.25,pisang:-.05,nasi:.05}},
+ {pk:'my',e:'🧧',t:'农历新年',x:'年味十足：',fx:{bkt:.2,klcc:.15,tng:.15,laksa:.1,tarik:.05}},
+ {pk:'my',e:'🛫',t:'旅游月开跑',x:'外国游客潮：',fx:{klcc:.3,tng:.15,butterfly:.1,durian:.15}},
+ {pk:'work',e:'📉',t:'年底裁员潮',x:'公司传出要优化人力：',fx:{w_resign:.3,w_chair:-.2,w_snack:-.15,w_leave:-.1,w_coffee:.05}},
+ {pk:'work',e:'🎉',t:'公司年会',x:'今晚大家放松：',fx:{w_snack:.2,w_meal:-.2,w_leave:.1,w_report:-.1}},
+ {pk:'work',e:'🏃',t:'项目冲刺',x:'全公司进入作战模式：',fx:{w_meal:.25,w_coffee:.2,w_room:.25,w_headset:.15,w_report:.15,w_leave:-.2}},
+ {pk:'work',e:'🏠',t:'全面居家办公',x:'办公室空了：',fx:{w_headset:-.25,w_room:-.25,w_plant:-.1,w_chair:.2}},
+ {pk:'food',e:'🥶',t:'寒流来袭',x:'气温骤降：',fx:{f_hotpot:.3,f_noodle:.2,f_mala:.15,f_ice:-.3,f_boba:-.1}},
+ {pk:'food',e:'🔥',t:'酷暑来袭',x:'热得像蒸笼：',fx:{f_ice:.3,f_boba:.2,f_dessert:-.1,f_hotpot:-.25}},
+ {pk:'food',e:'🌧️',t:'连续下雨',x:'出门不方便：',fx:{f_mala:.15,f_noodle:.1,f_bbq:-.2,f_ice:-.1}},
+ {pk:'food',e:'📺',t:'美食节目爆红',x:'大家都在跟风打卡：',fx:{f_sushi:.25,f_dessert:.15,f_fchicken:.1}}
+];
+function pickMacro(goods,packs){
+  if(Math.random()>=.3)return null;
+  const ks=new Set(goods.map(g=>g.k));
+  const cands=[...MACROS,...PMAC.filter(m=>(packs||['absurd']).includes(m.pk)&&Object.keys(m.fx).some(k=>ks.has(k)))];
+  const w=[];cands.forEach(m=>{w.push(m);if(m.fx)w.push(m,m)});
+  const m=pick(w);
+  if(!m.fx)return m;
+  const fx=Object.fromEntries(Object.entries(m.fx).filter(([k])=>ks.has(k)));
+  const lines=Object.entries(fx).map(([k,v])=>{const g=goods.find(x=>x.k===k);return `${g.e}${g.n} ${v>0?'+':'−'}${Math.round(Math.abs(v)*100)}%`}).join('，');
+  return {e:m.e,t:m.t,d:0,fx,x:m.x+lines+'！'};
+}
 const rg=()=>GOODS[Math.floor(Math.random()*GOODS.length)];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const ACCIDENTS=[
@@ -341,7 +374,7 @@ function nextRound(){
   G.round++;G.idx=0;G.orders=[];
   G.rumors=makeRumors(GOODS,G.n);
   G.insiders=pickInsiders(G.rumors.length,[...Array(G.n).keys()]);
-  G.macro=Math.random()<.3?pick(MACROS):null;
+  G.macro=pickMacro(GOODS,c.packs);
   intro();
 }
 function priceTable(){
@@ -590,7 +623,7 @@ function olNextRound(){
   const S=OL.S;olSetAuto(0);S.round++;
   const play=S.players.filter(p=>!p.spec);
   S.rumors=makeRumors(S.goods,play.length);
-  S.macro=Math.random()<.3?pick(MACROS):null;
+  S.macro=pickMacro(S.goods,S.cfg.packs);
   S.insiders=pickInsiders(S.rumors.length,(play.filter(p=>p.connected).length?play.filter(p=>p.connected):play).map(p=>p.i));
   S.ack={};S.orders={};S.res=null;S.phase='peek';
   olBroadcast();
