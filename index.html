@@ -42,8 +42,8 @@ details summary{cursor:pointer;color:var(--mute)}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-const COLORS=['#e4572e','#2e86ab','#3fa34d','#f2a900','#8e5ea2','#e17aa4'];
-const EMOJI=['🦊','🐙','🐢','🦁','🦄','🐼'];
+const COLORS=['#e4572e','#2e86ab','#3fa34d','#f2a900','#8e5ea2','#e17aa4','#2ab7ca'];
+const EMOJI=['🦊','🐙','🐢','🦁','🦄','🐼','🐸'];
 const POOL=[
  {k:'chicken',e:'🐔',n:'会唱歌的鸡',p:20,up:['传闻：会唱歌的鸡登上春晚，全国疯抢！','传闻：有人用鸡的歌声治好了失眠，药房门口排长队。'],dn:['传闻：邻居集体投诉鸡半夜开演唱会，要被禁养！','传闻：鸡唱歌跑调被网友群嘲，粉丝集体脱粉。']},
  {k:'socks',e:'🧦',n:'臭袜子',p:5,up:['传闻：臭袜子被发现是新型清洁能源！','传闻：某富豪宣布收藏臭袜子，说这是“生活的味道”。'],dn:['传闻：袜子仓库爆仓，熏晕了三个保安。','传闻：科学家证明臭袜子其实是细菌的培养皿。']},
@@ -129,7 +129,7 @@ const hold=p=>GOODS.reduce((s,g)=>s+p.inv[g.k],0);
 
 function setup(){
   clearInterval(tick);
-  const c=window._cfg||(window._cfg={n:4,rounds:8,timer:false,names:EMOJI.map((e,i)=>'玩家'+(i+1))});
+  const c=window._cfg||(window._cfg={n:4,rounds:8,timer:false,names:EMOJI.slice(0,6).map((e,i)=>'玩家'+(i+1))});
   app(`<button class="btn ghost" style="margin-bottom:8px" onclick="home()">← 返回首页</button><div class="big">🐔🧦🥮🦆🧀</div><h1 style="text-align:center">离谱黑市</h1><p class="sub" style="text-align:center">一台设备传着玩 · 2–6 人 · 靠听八卦和胆量发家致富</p>
   <div class="card"><h2>玩家人数</h2><div class="seg">${[2,3,4,5,6].map(n=>`<button class="${c.n==n?'on':''}" onclick="cfg('n',${n})">${n}</button>`).join('')}</div></div>
   <div class="card"><h2>摊主名字</h2>${Array.from({length:c.n},(_,i)=>`<div class="row" style="margin:6px 0"><span>${EMOJI[i]}</span><input type="text" value="${esc(c.names[i])}" maxlength="8" oninput="window._cfg.names[${i}]=this.value"></div>`).join('')}</div>
@@ -315,7 +315,7 @@ function olHostStart(name){
   OL.peer=peer;OL.isHost=true;OL.code=code;OL.me=0;
   let opened=false;
   peer.on('open',()=>{opened=true;
-    OL.S={phase:'lobby',cfg:{rounds:8,timer:false},round:0,players:[{i:0,name,conn:null,connected:true}],orders:{},ack:{}};
+    OL.S={phase:'lobby',cfg:{rounds:8,timer:false,spectator:false},round:0,players:[{i:0,name,conn:null,connected:true}],orders:{},ack:{}};
     olBroadcast();
   });
   peer.on('connection',conn=>{
@@ -335,7 +335,7 @@ function olHostMsg(conn,m){
     const re=S.players.find(p=>!p.connected&&p.i!==0&&p.name===name);
     if(re){re.conn=conn;re.connected=true;conn._pi=re.i;olBroadcast();return}
     if(S.phase!=='lobby'){conn.send({t:'reject',msg:'游戏已经开始了，进不去啦（掉线重连请用原来的名字）'});return}
-    if(S.players.length>=6){conn.send({t:'reject',msg:'房间已满（最多 6 人）'});return}
+    if(S.players.filter(q=>!q.spec).length>=6){conn.send({t:'reject',msg:'房间已满（最多 6 位玩家）'});return}
     let base=name,n=2;while(S.players.some(q=>q.name===name))name=base+n++;
     const p={i:S.players.length,name,conn,connected:true};S.players.push(p);conn._pi=p.i;
     olBroadcast();return;
@@ -360,9 +360,9 @@ function olDrop(conn){
 function olAct(i,m){
   const S=OL.S;
   switch(m.t){
-    case'cfg':if(i===0&&S.phase==='lobby'){if([6,8,10].includes(m.rounds))S.cfg.rounds=m.rounds;if(typeof m.timer==='boolean')S.cfg.timer=m.timer;olBroadcast()}break;
-    case'start':if(i===0&&S.phase==='lobby'&&S.players.length>=2)olStartGame();break;
-    case'ack':if(S.phase==='peek'){S.ack[i]=1;olCheckPeek()}break;
+    case'cfg':if(i===0&&S.phase==='lobby'){if([6,8,10].includes(m.rounds))S.cfg.rounds=m.rounds;if(typeof m.timer==='boolean')S.cfg.timer=m.timer;if(typeof m.spectator==='boolean'){S.cfg.spectator=m.spectator;S.players[0].spec=m.spectator}olBroadcast()}break;
+    case'start':if(i===0&&S.phase==='lobby'&&S.players.filter(p=>!p.spec).length>=2)olStartGame();break;
+    case'ack':if(S.phase==='peek'&&!S.players[i].spec){S.ack[i]=1;olCheckPeek()}break;
     case'forcePeek':if(i===0&&S.phase==='peek'){S.phase='discuss';olBroadcast()}break;
     case'startOrder':if(i===0&&S.phase==='discuss')olStartOrder();break;
     case'order':olOrder(i,m.draft);break;
@@ -382,19 +382,20 @@ function olStartGame(){
 }
 function olNextRound(){
   const S=OL.S;S.round++;
-  S.rumors=makeRumors(S.goods,S.players.length);
+  const play=S.players.filter(p=>!p.spec);
+  S.rumors=makeRumors(S.goods,play.length);
   S.macro=Math.random()<.3?pick(MACROS):null;
-  S.insiders=pickInsiders(S.rumors.length,S.players.filter(p=>p.connected).map(p=>p.i));
+  S.insiders=pickInsiders(S.rumors.length,(play.filter(p=>p.connected).length?play.filter(p=>p.connected):play).map(p=>p.i));
   S.ack={};S.orders={};S.res=null;S.phase='peek';
   olBroadcast();
 }
 function olCheckPeek(){
   const S=OL.S;
-  if(S.players.filter(p=>p.connected).every(p=>S.ack[p.i])){S.phase='discuss';olBroadcast()}
+  if(S.players.filter(p=>p.connected&&!p.spec).every(p=>S.ack[p.i])){S.phase='discuss';olBroadcast()}
 }
 function olStartOrder(){
   const S=OL.S;S.phase='order';S.orders={};
-  S.players.forEach(p=>{if(!p.connected)S.orders[p.i]=zero(S.goods)});
+  S.players.forEach(p=>{if(!p.connected||p.spec)S.orders[p.i]=zero(S.goods)});
   clearTimeout(S.th);
   if(S.cfg.timer){S.deadlineAt=Date.now()+30000;S.th=setTimeout(()=>{
     S.players.forEach(p=>{if(!S.orders[p.i])S.orders[p.i]=zero(S.goods)});olCheckOrders()},34000)}
@@ -404,7 +405,7 @@ function olStartOrder(){
 }
 function olOrder(i,d){
   const S=OL.S;if(S.phase!=='order'||S.orders[i])return;
-  const p=S.players[i];let clean={},cost=0,ok=true;
+  const p=S.players[i];if(p.spec)return;let clean={},cost=0,ok=true;
   S.goods.forEach(g=>{
     const n=Math.trunc(Number(d&&d[g.k]))||0;clean[g.k]=n;
     if(p.inv[g.k]+n<0)ok=false;cost+=n*S.prices[g.k];
@@ -422,8 +423,8 @@ function olCheckOrders(){
 const olW=(S,p)=>p.cash+S.goods.reduce((s,g)=>s+p.inv[g.k]*S.prices[g.k],0);
 const olHold=p=>Object.values(p.inv).reduce((a,b)=>a+b,0);
 function olResolve(){
-  const S=OL.S,P=S.players;GOODS=S.goods;
-  const oldW=P.map(p=>olW(S,p)),prices={...S.prices};
+  const S=OL.S,P=S.players.filter(p=>!p.spec);GOODS=S.goods;
+  const oldW={};P.forEach(p=>{oldW[p.i]=olW(S,p)});const prices={...S.prices};
   const trades=P.map(p=>{
     const o=S.orders[p.i];let vol=0;
     S.goods.forEach(g=>{p.cash-=o[g.k]*prices[g.k];p.inv[g.k]+=o[g.k];vol+=Math.abs(o[g.k])});
@@ -442,7 +443,7 @@ function olResolve(){
   olBroadcast();
 }
 function olFinal(){
-  const S=OL.S,P=S.players;
+  const S=OL.S,P=S.players.filter(p=>!p.spec);
   const rank=[...P].sort((a,b)=>olW(S,b)-olW(S,a)).map(p=>({i:p.i,worth:olW(S,p)}));
   const names=f=>{const m=Math.max(...P.map(f));return m>0?P.filter(p=>f(p)===m).map(p=>p.i):[]};
   S.final={rank,awards:[{t:'🤑 黑市之王',who:[rank[0].i]},{t:'🥬 年度韭菜',who:[rank[rank.length-1].i]},{t:'🎰 最敢冲',who:names(p=>p.big),x:`（单回合买卖 ${Math.max(...P.map(p=>p.big))} 件）`},{t:'📦 囤货狂',who:names(olHold)}].filter(a=>a.who.length)};
@@ -451,11 +452,11 @@ function olFinal(){
 function viewFor(i){
   const S=OL.S,p=S.players[i];
   const v={phase:S.phase,code:OL.code,me:i,cfg:S.cfg,round:S.round,goods:S.goods,prices:S.prices,prev:S.prev,
-    players:S.players.map(q=>({i:q.i,name:q.name,connected:q.connected,sub:!!S.orders[q.i],ack:!!S.ack[q.i]})),
+    players:S.players.map(q=>({i:q.i,name:q.name,spec:!!q.spec,connected:q.connected,sub:!!S.orders[q.i]&&!q.spec,ack:!!S.ack[q.i]})),spec:!!(p&&p.spec),
     macro:S.macro||null,rumors:S.rumors?S.rumors.map(r=>({text:r.text,gk:r.gk})):null};
   if(p&&p.inv){v.mine={cash:p.cash,inv:p.inv}}
   if(S.phase==='peek'||S.phase==='discuss'||S.phase==='order'){
-    v.peek={mine:S.rumors.map((r,k)=>S.insiders[k]===i?{gk:r.gk,text:r.text,real:r.real,dir:r.dir}:null).filter(Boolean),acked:!!S.ack[i]};
+    v.peek={mine:S.rumors.map((r,k)=>S.insiders[k]===i?{gk:r.gk,text:r.text,real:r.real,dir:r.dir}:null).filter(Boolean),acked:!!S.ack[i]||!!(p&&p.spec)};
   }
   if(S.phase==='order'){v.submitted=!!S.orders[i];v.remain=S.deadlineAt?Math.max(0,Math.round((S.deadlineAt-Date.now())/1000)):null}
   if(S.phase==='result')v.res=S.res;
@@ -501,7 +502,7 @@ function olJoin(code,name){
 function olSend(m){OL.isHost?olAct(0,m):(OL.conn&&OL.conn.send(m))}
 
 // ---------- 界面 ----------
-const olP=(v,i)=>{const p=v.players[i];return p?`<span class="dot" style="background:${COLORS[i]}"></span>${EMOJI[i]} ${esc(p.name)}`:'?'};
+const olP=(v,i)=>{const p=v.players[i];return p?(p.spec?`🎙️ ${esc(p.name)}`:`<span class="dot" style="background:${COLORS[i]}"></span>${EMOJI[i]} ${esc(p.name)}`):'?'};
 const olG=(v,k)=>v.goods.find(g=>g.k===k);
 function olPrices(v){
   return `<table><tr><th>商品</th><th>现价</th><th>波动</th><th>上回合</th></tr>${v.goods.map(g=>{
@@ -513,22 +514,51 @@ function olRender(v){
   OL.view=v;
   const f={lobby:olLobby,peek:olPeek,discuss:olDiscuss,order:olOrderUI,result:olResult,final:olFinalUI}[v.phase];
   if(v.phase!=='order'){clearInterval(OL.tk);OL.dk=null}
+  if(v.spec&&['peek','discuss','order'].includes(v.phase)){olSpec(v);return}
   if(f)f(v);
+}
+function olSpec(v){
+  const act=v.players.filter(p=>!p.spec);
+  const head=`<div class="row"><h2 class="sp">🎙️ 主持 · 第 ${v.round} / ${v.cfg.rounds} 天</h2></div>`;
+  const news=`<h2 style="margin-top:8px">📰 今日传闻（${v.rumors.length} 条）</h2>${newsList(v.rumors)}${olMacro(v)}`;
+  if(v.phase==='peek'){
+    const ack=act.filter(p=>p.connected&&p.ack).length,tot=act.filter(p=>p.connected).length;
+    app(`${head}${news}<div class="card"><h2>🕵️ 玩家偷看中（${ack}/${tot}）</h2>${act.map(p=>`<div class="log">${olP(v,p.i)} ${p.ack?'✔':'⏳'}${p.connected?'':'（掉线）'}</div>`).join('')}</div>
+    <div class="card"><h2>📈 今日行情</h2>${olPrices(v)}</div>
+    <button class="btn ghost" onclick="olSend({t:'forcePeek'})">不等了，直接进入讨论</button>`);
+  }else if(v.phase==='discuss'){
+    app(`${head}${news}<div class="card"><h2>🗣️ 自由讨论时间</h2><p style="margin:0">每条传闻的内幕人都已经看过真相——但没人知道是谁。让大家吹牛、套话、互相甩锅！聊够了就点下面的按钮。</p></div>
+    ${whyBox(v.rumors.map(r=>r.gk),false)}
+    <div class="card"><h2>📈 今日行情</h2>${olPrices(v)}</div>
+    <button class="btn" onclick="olSend({t:'startOrder'})">讨论完了，开始下单 →</button>`);
+  }else{
+    if(OL.dk!==v.round){
+      OL.dk=v.round;clearInterval(OL.tk);
+      if(v.remain!=null){OL.dl=Date.now()+v.remain*1000;
+        OL.tk=setInterval(()=>{const l=Math.max(0,Math.ceil((OL.dl-Date.now())/1000));const t=document.getElementById('t');if(t){t.textContent=l+'s';t.classList.toggle('low',l<=8)}},500)}
+    }
+    const done=act.filter(p=>p.sub).length;
+    app(`<div class="row"><h2 class="sp">🎙️ 主持 · 第 ${v.round} 天 · 下单中</h2>${v.remain!=null?`<span id="t" class="timer">${Math.max(0,Math.ceil((OL.dl-Date.now())/1000))}s</span>`:''}</div>
+    ${newsList(v.rumors)}${olMacro(v)}
+    <div class="card"><h2>已提交 ${done}/${act.length}</h2>${act.map(p=>`<div class="log">${olP(v,p.i)} ${p.sub?'✔':'⏳'}${p.connected?'':'（掉线）'}</div>`).join('')}</div>
+    <div class="card"><h2>📈 今日行情</h2>${olPrices(v)}</div>`);
+  }
 }
 function olLobby(v){
   const host=v.me===0;
   const url=location.origin&&location.origin!=='null'?location.origin+location.pathname+'?room='+v.code:'';
   app(`<h2>🏠 房间 <span style="letter-spacing:4px">${esc(v.code)}</span></h2>
   <div class="card" style="text-align:center">${host?`<p class="sub" style="margin:0 0 6px">让朋友打开网页，选“加入房间”并输入房间码${url?'，或扫码：':''}</p>${url?'<div id="qr" style="display:inline-block;background:#fff;padding:8px;border-radius:10px"></div><p class="sub" style="word-break:break-all;margin:8px 0 0;font-size:13px">'+esc(url)+'</p>':''}`:'<p class="sub" style="margin:0">已加入！等房主开始游戏 ⏳</p>'}</div>
-  <div class="card"><h2>玩家（${v.players.length}/6）</h2>${v.players.map(p=>`<div class="log">${olP(v,p.i)}${p.i===0?' <span class="pill">房主</span>':''}${p.i===v.me?' <span class="pill">你</span>':''}</div>`).join('')}</div>
+  <div class="card"><h2>玩家（${v.players.filter(p=>!p.spec).length}/6）</h2>${v.players.map(p=>`<div class="log">${olP(v,p.i)}${p.i===0?` <span class="pill">${p.spec?'主持人':'房主'}</span>`:''}${p.i===v.me?' <span class="pill">你</span>':''}</div>`).join('')}</div>
   ${host?`<div class="card"><h2>回合数</h2><div class="seg">${[6,8,10].map(n=>`<button class="${v.cfg.rounds===n?'on':''}" onclick="olSend({t:'cfg',rounds:${n}})">${n}</button>`).join('')}</div>
-  <label class="row" style="margin-top:12px"><input type="checkbox" ${v.cfg.timer?'checked':''} onchange="olSend({t:'cfg',timer:this.checked})"> 下单限时 30 秒</label></div>
-  <button class="btn" ${v.players.length<2?'disabled':''} onclick="olSend({t:'start'})">${v.players.length<2?'至少需要 2 人':'开始游戏 🎮'}</button>`:`<div class="card"><p class="sub" style="margin:0">回合数：${v.cfg.rounds}　限时：${v.cfg.timer?'30 秒':'无'}</p></div>`}
+  <label class="row" style="margin-top:12px"><input type="checkbox" ${v.cfg.timer?'checked':''} onchange="olSend({t:'cfg',timer:this.checked})"> 下单限时 30 秒</label>
+  <label class="row" style="margin-top:12px"><input type="checkbox" ${v.cfg.spectator?'checked':''} onchange="olSend({t:'cfg',spectator:this.checked})"> 我只当主持人，不参与游戏（适合放在平板/大屏上）</label></div>
+  <button class="btn" ${v.players.filter(p=>!p.spec).length<2?'disabled':''} onclick="olSend({t:'start'})">${v.players.filter(p=>!p.spec).length<2?'至少需要 2 位玩家':'开始游戏 🎮'}</button>`:`<div class="card"><p class="sub" style="margin:0">回合数：${v.cfg.rounds}　限时：${v.cfg.timer?'30 秒':'无'}${v.cfg.spectator?'　房主只主持':''}</p></div>`}
   <div style="height:10px"></div><button class="btn ghost" onclick="home()">离开</button>`);
   if(host&&url&&typeof QRCode!=='undefined'){try{new QRCode(document.getElementById('qr'),{text:url,width:150,height:150})}catch(e){}}
 }
 function olPeek(v){
-  const pk=v.peek,ack=v.players.filter(p=>p.connected&&p.ack).length,tot=v.players.filter(p=>p.connected).length;
+  const act=v.players.filter(p=>!p.spec),pk=v.peek,ack=act.filter(p=>p.connected&&p.ack).length,tot=act.filter(p=>p.connected).length;
   if(pk.acked){
     app(`<div class="row"><h2 class="sp">第 ${v.round} 天</h2><span class="pill">${ack}/${tot} 已看完</span></div>${newsList(v.rumors)}${olMacro(v)}
     <div class="card" style="text-align:center"><div class="big">⏳</div><p class="sub" style="margin:0">等其他人偷看完…</p></div>
@@ -562,9 +592,9 @@ function olOrderUI(v){
         if(l<=0){clearInterval(OL.tk);if(OL.view&&!OL.view.submitted)olSubmit()}},500)}
   }
   if(v.submitted){
-    app(`<div class="row"><h2 class="sp">第 ${v.round} 天</h2><span class="pill">${v.players.filter(p=>p.sub).length}/${v.players.length}</span></div>
+    app(`<div class="row"><h2 class="sp">第 ${v.round} 天</h2><span class="pill">${v.players.filter(p=>p.sub).length}/${v.players.filter(p=>!p.spec).length}</span></div>
     <div class="card" style="text-align:center"><div class="big">✅</div><p class="sub" style="margin:0">已提交，等其他人下单…</p></div>
-    <div class="card">${v.players.map(p=>`<div class="log">${olP(v,p.i)} ${p.sub?'✔':'⏳'}${p.connected?'':'（掉线）'}</div>`).join('')}</div>`);return;
+    <div class="card">${v.players.filter(p=>!p.spec).map(p=>`<div class="log">${olP(v,p.i)} ${p.sub?'✔':'⏳'}${p.connected?'':'（掉线）'}</div>`).join('')}</div>`);return;
   }
   const d=OL.draft,ca=olCash(v);
   app(`<div class="row"><h2 class="sp">${olP(v,v.me)}</h2>${v.remain!=null?`<span id="t" class="timer">${Math.max(0,Math.ceil((OL.dl-Date.now())/1000))}s</span>`:''}</div>
