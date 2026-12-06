@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>拼写大乱斗 Spelling Sabotage</title>
+<style>
+:root{--bg:#0f1226;--card:#1a1f3d;--card2:#232a52;--tx:#f2f4ff;--sub:#9aa3d6;--ac:#ffd43b;--ok:#51cf66;--bad:#ff6b6b;--blue:#4dabf7}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-user-select:none;user-select:none}
+#app{max-width:520px;margin:0 auto;padding:14px 14px 40px}
+body.tv #app{max-width:1280px;padding:24px 40px}
+h1{font-size:30px;margin:6px 0;text-align:center}h2{font-size:18px;margin:0 0 8px}
+.sub{color:var(--sub);font-size:14px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:10px 0}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-size:18px;font-weight:800;color:#1b1b1b;background:var(--ac);cursor:pointer}
+.btn:active{transform:scale(.98)}.btn:disabled{opacity:.4}
+.btn.ghost{background:var(--card2);color:var(--tx)}.btn.blue{background:var(--blue)}
+input[type=text]{width:100%;padding:12px;border-radius:12px;border:2px solid var(--card2);background:var(--bg);color:var(--tx);font-size:18px;-webkit-user-select:text;user-select:text}
+.row{display:flex;align-items:center;gap:8px}.sp{flex:1}.c{text-align:center}
+.big{font-size:54px;text-align:center}
+.pl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 10px;border-radius:12px;background:var(--card2);margin:6px 0}
+.pl.me{outline:2px solid var(--ac)}.pl .sc{margin-left:auto;font-weight:800}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;background:var(--card2);color:var(--sub);margin-left:4px}
+.tag.ok{background:#1f4d2b;color:#b2f2bb}.tag.no{background:#5c1f1f;color:#ffc9c9}
+.timer{height:8px;border-radius:99px;background:var(--card2);overflow:hidden;margin:6px 0}.timer>i{display:block;height:100%;background:var(--ac);width:100%}
+.hd{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.tm{font-size:28px;font-variant-numeric:tabular-nums}
+.slots{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.slot{width:28px;height:38px;border-bottom:3px solid var(--sub);text-align:center;font-size:26px;font-weight:800;text-transform:uppercase;line-height:38px}
+.slot.f{border-color:var(--ac)}
+body.tv .slot{width:56px;height:74px;font-size:52px;line-height:74px}
+.kb{display:flex;flex-direction:column;gap:6px;margin-top:8px;position:relative}
+.kr{display:flex;gap:5px;justify-content:center}
+.k{flex:1;max-width:46px;height:46px;border:0;border-radius:9px;background:var(--card2);color:var(--tx);font-size:20px;font-weight:800;text-transform:uppercase}
+.k:active{background:var(--ac);color:#111}.k.w{max-width:76px}
+.lock{position:absolute;inset:0;background:rgba(15,18,38,.88);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;text-align:center}
+.eff{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ef{border:2px solid transparent;background:var(--card2);border-radius:12px;padding:10px;text-align:left;color:var(--tx);font-size:14px}
+.ef b{font-size:16px}.ef.on{border-color:var(--ac);background:#3a3410}.ef:disabled{opacity:.35}
+.tg{display:flex;flex-wrap:wrap;gap:8px}
+.tgb{border:2px solid transparent;background:var(--card2);color:var(--tx);padding:10px 12px;border-radius:12px;font-size:16px}.tgb.on{border-color:var(--ac);background:#3a3410}
+.warn{background:#5c3a1f;border-radius:12px;padding:8px 12px;margin:6px 0;font-weight:700}
+.bar{height:10px;border-radius:99px;background:var(--card2);overflow:hidden;flex:1}.bar>i{display:block;height:100%;background:var(--blue);transition:width .8s}
+.ans{font-family:ui-monospace,Menlo,monospace;font-size:18px;letter-spacing:1px}
+.pos{color:var(--sub);font-style:italic}
+.zh{font-size:30px;font-weight:900;text-align:center;margin:4px 0}
+body.tv .zh{font-size:64px}
+.def{text-align:center;color:#dbe0ff;font-size:17px;margin:4px 0 8px}
+body.tv .def{font-size:30px}
+#rcb{position:fixed;left:0;right:0;top:0;z-index:99;background:#e03131;color:#fff;text-align:center;padding:8px;font-weight:700}
+.tvg{display:grid;grid-template-columns:2fr 1fr;gap:24px}
+.pop{animation:pop .45s ease-out}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}.bar>i{transition:none}}
+</style>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>if(typeof Peer==='undefined'){document.write('<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"><\/script>')}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<script>
+//#ENGINE-START
+// ================= 纯引擎（无 DOM，可在 node 里测试） =================
+const WORDS=`necessary|adj|必要的|needed in order to achieve something; impossible to do without
+accommodate|v|容纳；为…提供住宿|to provide a place for someone to stay or live
+embarrass|v|使尴尬|to make someone feel awkward or ashamed in front of others
+occurrence|n|发生；事件|something that happens or takes place
+definitely|adv|肯定地|without any doubt; certainly
+separate|adj|分开的|not joined or connected to something else
+rhythm|n|节奏|a strong, regular repeated pattern of sound or movement
+conscience|n|良心|an inner sense of what is right and wrong
+restaurant|n|餐厅|a place where meals are cooked and served to customers
+environment|n|环境|the natural world, or the conditions in which people live and work
+government|n|政府|the group of people who officially control a country
+millennium|n|千年|a period of one thousand years
+privilege|n|特权；荣幸|a special right or advantage given to a particular person or group
+questionnaire|n|问卷|a list of questions given to many people to collect information
+recommend|v|推荐|to suggest that something is good or suitable
+schedule|n|日程表|a plan listing the times when things will happen
+vacuum|n|真空；吸尘器|a space with nothing in it, not even air
+withdraw|v|撤回；取款|to take money out of a bank account, or to move back
+yacht|n|游艇|a large boat with sails or an engine, used for pleasure or racing
+colleague|n|同事|a person you work with
+entrepreneur|n|企业家|a person who starts a new business and takes financial risks
+maintenance|n|维护|the work needed to keep something in good condition
+acquaintance|n|熟人|a person you know slightly but who is not a close friend
+bureaucracy|n|官僚制度|a complicated system of rules and procedures, especially in government
+perseverance|n|毅力|continuing to try despite difficulty or delay
+committee|n|委员会|a group of people chosen to make decisions or organize something
+disappear|v|消失|to go out of sight; to stop existing
+exaggerate|v|夸张|to describe something as larger or better than it really is
+familiar|adj|熟悉的|well known to you; often seen or heard before
+guarantee|n|保证|a firm promise that something will happen or be done
+harass|v|骚扰|to annoy or trouble someone again and again
+immediately|adv|立即|at once; without any delay
+independent|adj|独立的|not controlled by anyone else; able to do things alone
+knowledge|n|知识|facts and skills gained through experience or education
+leisure|n|闲暇|free time when you are not working
+mischievous|adj|淘气的|enjoying causing small amounts of trouble in a playful way
+neighbour|n|邻居|someone who lives next door or very near you|neighbor
+occasionally|adv|偶尔|sometimes, but not often or regularly
+parliament|n|议会|the group of elected people who make the laws of a country
+permanent|adj|永久的|lasting for a very long time or forever
+possession|n|财产；拥有|something that you own or have with you
+preferable|adj|更可取的|more suitable or better than something else
+pronunciation|n|发音|the way in which a word is spoken
+reference|n|参考；推荐信|a mention of something, or a letter about someone's character
+relevant|adj|相关的|closely connected to the subject being discussed
+responsibility|n|责任|a duty to deal with something or take care of someone
+sacrifice|n|牺牲|giving up something valuable to get something more important
+scissors|n|剪刀|a tool with two blades joined in the middle, used for cutting paper
+sincerely|adv|真诚地|in a way that shows honest feelings
+souvenir|n|纪念品|something you buy to remember a place you visited
+successful|adj|成功的|having achieved what you wanted
+sufficient|adj|足够的|as much as is needed; enough
+surprise|n|惊喜|an unexpected event or piece of news
+temperature|n|温度|how hot or cold something is
+tomorrow|n|明天|the day after today
+tragedy|n|悲剧|a very sad event that causes great suffering
+unfortunately|adv|不幸地|used to say that something bad or disappointing happened
+vegetable|n|蔬菜|a plant such as a carrot or a cabbage that you eat
+vehicle|n|车辆|a machine such as a car or bus that carries people on roads
+weird|adj|古怪的|very strange and unusual
+wednesday|n|星期三|the third day of the week
+achievement|n|成就|something good accomplished through effort and skill
+adolescent|n|青少年|a young person who is developing from a child into an adult
+advertisement|n|广告|a notice or film promoting a product or service
+ambitious|adj|有野心的|having a strong desire to be successful or powerful
+appreciate|v|感激；欣赏|to be grateful for something; to understand its value
+atmosphere|n|气氛；大气层|the mood of a place, or the gases around the earth
+beneficial|adj|有益的|producing good or helpful results
+campaign|n|活动；运动|a planned series of actions to achieve a social or political goal
+category|n|类别|a group of things that share certain features
+cemetery|n|墓地|a place where dead people are buried
+conscious|adj|有意识的|awake and aware of what is happening around you
+convenient|adj|方便的|easy to use, or suitable for your needs
+criticism|n|批评|remarks that point out the faults of someone or something
+curiosity|n|好奇心|a strong wish to know or learn about something
+deceive|v|欺骗|to make someone believe something that is not true
+despair|n|绝望|a complete loss of hope
+dilemma|n|困境|a difficult choice between two or more options
+disaster|n|灾难|a sudden event that causes great damage or loss of life
+discipline|n|纪律|training that makes people obey rules; controlled behaviour
+efficient|adj|高效的|working well without wasting time or energy
+eliminate|v|消除|to completely remove or get rid of something
+enthusiasm|n|热情|strong excitement and interest in something
+exhausted|adj|筋疲力尽的|extremely tired
+experience|n|经验|knowledge or skill gained from doing something over time
+fascinating|adj|迷人的|extremely interesting
+fluent|adj|流利的|able to speak a language easily and well
+foreign|adj|外国的|belonging to a country that is not your own
+fortunately|adv|幸运地|luckily; by good chance
+generous|adj|慷慨的|willing to give more money or help than is expected
+genuine|adj|真正的|real; not fake or pretending
+grammar|n|语法|the rules of how words are put together in a language
+height|n|高度|the measurement of how tall something is
+humorous|adj|幽默的|funny and making people laugh
+hypothesis|n|假设|an idea suggested as an explanation but not yet proved
+identity|n|身份|who a person is; the qualities that make someone different
+imagination|n|想象力|the ability to form pictures or ideas in your mind
+intelligence|n|智力|the ability to learn, understand and think about things
+jewellery|n|珠宝|decorative items such as rings and necklaces that you wear|jewelry
+judgement|n|判断|the ability to make sensible decisions about what to do|judgment
+lightning|n|闪电|a flash of bright light in the sky during a storm
+marriage|n|婚姻|the legal relationship between a husband and wife
+medicine|n|药|a substance taken to treat or prevent illness
+miniature|adj|微型的|much smaller than normal
+noticeable|adj|明显的|easy to see or realise
+obstacle|n|障碍|something that blocks your way or makes progress difficult
+opportunity|n|机会|a chance to do something good or useful
+paragraph|n|段落|a section of writing that begins on a new line
+psychology|n|心理学|the scientific study of the mind and behaviour
+queue|n|队伍|a line of people waiting for something one after another
+receipt|n|收据|a piece of paper showing that you have paid for something
+reservation|n|预订|an arrangement to keep a table or room for you
+silhouette|n|剪影|the dark shape of someone seen against a lighter background
+spontaneous|adj|自发的|done naturally, without being planned
+strategy|n|策略|a careful plan for achieving a goal
+technique|n|技巧|a special way of doing something that needs skill
+thorough|adj|彻底的|careful and complete, with attention to every detail
+unanimous|adj|一致同意的|agreed by everyone
+vocabulary|n|词汇|all the words that a person knows or uses
+pneumonia|n|肺炎|a serious illness of the lungs
+mortgage|n|房贷|a loan from a bank used to buy a house
+calendar|n|日历|a chart showing the days, weeks and months of a year
+library|n|图书馆|a building where books are kept for people to read or borrow
+february|n|二月|the second month of the year
+conscientious|adj|认真负责的|careful and determined to do things properly`.trim().split('\n').map(l=>l.split('|'));
+// [word,pos,zh,def,alt?]
+const EFF={
+  freeze:{emoji:'🧊',name:'冰冻',cost:1,desc:'开局前 6 秒键盘被锁死'},
+  fog:{emoji:'🌫️',name:'迷雾',cost:1,desc:'你敲的字母全显示成 ●，看不见自己拼了啥'},
+  shuffle:{emoji:'🔀',name:'乱序',cost:1,desc:'键盘字母被打乱顺序'},
+  rush:{emoji:'⏱️',name:'催命',cost:2,desc:'作答时间直接砍半'}
+};
+const RULES={start:2,cap:3,base:10,speed:[4,2,1],kill:2,survive:2,surviveCap:4,freezeMs:6000,hintAt:0.45,grace:15000,maxPlayers:8};
+function shuffleArr(a,rnd){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor((rnd||Math.random)()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function norm(s){return String(s||'').toLowerCase().replace(/[^a-z]/g,'')}
+function newState(cfg){return{phase:'lobby',cfg:Object.assign({rounds:8,spellSec:35,planSec:20,resultSec:0,spectator:false},cfg||{}),round:0,players:[],deck:[],cur:null,sab:{},ans:{},draft:{},fx:{},sabLog:[],res:null,t0:0,tp0:0}}
+function activeP(S){return S.players.filter(p=>!p.spec)}
+function ctlIdx(S){if(!S.players.length)return -1;if(!S.players[0].spec)return 0;const p=S.players.find(q=>!q.spec&&q.connected);return p?p.i:-1}
+function startGame(S){S.players.forEach(p=>{p.score=0;p.tokens=RULES.start;p.spent=false;p.st={ok:0,fast:0,made:0,hit:0}});S.round=0;S.res=null;S.phase='lobby'}
+function startRound(S,now,rnd){
+  S.round++;
+  if(!S.deck.length)S.deck=shuffleArr(WORDS.map((_,i)=>i),rnd);
+  const w=WORDS[S.deck.pop()];
+  S.cur={word:w[0],pos:w[1],zh:w[2],def:w[3],alt:w[4]||null};
+  S.sab={};S.ans={};S.draft={};S.fx={};S.sabLog=[];S.res=null;S.phase='plan';S.tp0=now||0;
+}
+function waiting(p,now){return p.connected||(now-(p.dcAt||0)<RULES.grace)}
+function submitSab(S,i,m){
+  if(S.phase!=='plan')return false;
+  const p=S.players[i];if(!p||p.spec||S.sab[i]!==undefined)return false;
+  if(!m||m.skip){S.sab[i]=null;return true}
+  const e=EFF[m.type],t=S.players[m.target];
+  if(!e||!t||t.spec||m.target===i||p.tokens<e.cost)return false;
+  S.sab[i]={target:m.target,type:m.type};return true;
+}
+function planDone(S,now){return activeP(S).every(p=>S.sab[p.i]!==undefined||!waiting(p,now))}
+function hasFx(S,i,t){return (S.fx[i]||[]).includes(t)}
+function beginSpell(S,now){
+  S.fx={};S.sabLog=[];
+  activeP(S).forEach(p=>{
+    const s=S.sab[p.i];p.spent=false;
+    if(s&&p.tokens>=EFF[s.type].cost){
+      p.tokens-=EFF[s.type].cost;p.spent=true;p.st.made++;S.players[s.target].st.hit++;
+      const l=S.fx[s.target]=S.fx[s.target]||[];if(!l.includes(s.type))l.push(s.type);
+      S.sabLog.push({from:p.i,to:s.target,type:s.type});
+    }
+  });
+  S.t0=now;S.phase='spell';
+}
+function spellMs(S){return S.cfg.spellSec*1000}
+function dl(S,i){return S.t0+spellMs(S)*(hasFx(S,i,'rush')?0.5:1)}
+function submitAns(S,i,text,final,now){
+  if(S.phase!=='spell')return false;
+  const p=S.players[i];if(!p||p.spec)return false;
+  const a=S.ans[i];if(a&&a.final)return false;
+  if(now>dl(S,i)+1500)return false;
+  text=norm(text).slice(0,24);
+  if(final)S.ans[i]={text,t:Math.max(0,now-S.t0),final:true};else S.draft[i]={text,t:Math.max(0,now-S.t0)};
+  return true;
+}
+function spellDone(S,now){return activeP(S).every(p=>(S.ans[p.i]&&S.ans[p.i].final)||now>=dl(S,p.i)+300||!waiting(p,now))}
+function resolve(S){
+  const c=S.cur,accept=[c.word].concat(c.alt?[c.alt]:[]);
+  const ent=activeP(S).map(p=>{
+    const f=S.ans[p.i],d=S.draft[p.i];let text='',t=dl(S,p.i)-S.t0;
+    if(f){text=f.text;t=f.t}else if(d)text=d.text;
+    if(hasFx(S,p.i,'freeze'))t=Math.max(t,RULES.freezeMs);
+    return{i:p.i,text,ok:text.length>0&&accept.includes(text),t,fx:(S.fx[p.i]||[]).slice(),rank:0,pts:{base:0,speed:0,kill:0,survive:0,total:0}};
+  });
+  ent.filter(e=>e.ok).sort((a,b)=>a.t-b.t||a.i-b.i).forEach((e,k)=>{e.rank=k+1;e.pts.base=RULES.base;e.pts.speed=RULES.speed[k]||0});
+  const by={};ent.forEach(e=>by[e.i]=e);
+  S.sabLog.forEach(s=>{
+    const v=by[s.to],f=by[s.from];if(!v)return;
+    if(!v.ok){if(f)f.pts.kill+=RULES.kill;s.res='fail'}
+    else{v.pts.survive=Math.min(RULES.surviveCap,v.pts.survive+RULES.survive);s.res='survive'}
+  });
+  ent.forEach(e=>{
+    const p=S.players[e.i];e.pts.total=e.pts.base+e.pts.speed+e.pts.kill+e.pts.survive;
+    p.score+=e.pts.total;if(e.ok)p.st.ok++;if(e.rank===1)p.st.fast++;
+    if(!p.spent)p.tokens=Math.min(RULES.cap,p.tokens+1);
+  });
+  ent.sort((a,b)=>(b.ok-a.ok)||(a.rank||99)-(b.rank||99)||b.pts.total-a.pts.total);
+  S.res={word:c.word,zh:c.zh,pos:c.pos,entries:ent,sabs:S.sabLog.map(s=>Object.assign({},s))};
+  S.phase='result';
+}
+function awards(S){
+  const A=activeP(S);if(!A.length)return[];
+  const best=(f)=>{let b=null,v=0;A.forEach(p=>{const x=f(p);if(x>v){v=x;b=p}});return b?{i:b.i,v}:null};
+  const out=[];
+  let a=best(p=>p.st.ok);if(a)out.push({k:'🏅 拼写王',i:a.i,note:`拼对 ${a.v} 次`});
+  a=best(p=>p.st.fast);if(a)out.push({k:'⚡ 闪电手',i:a.i,note:`${a.v} 次最快`});
+  a=best(p=>p.st.made);if(a)out.push({k:'😈 破坏王',i:a.i,note:`出手 ${a.v} 次`});
+  a=best(p=>p.st.hit);if(a)out.push({k:'🎯 全民公敌',i:a.i,note:`被黑 ${a.v} 次`});
+  return out;
+}
+function viewFor(S,i,now){
+  const me=S.players[i],spec=!!(me&&me.spec),cur=S.cur;
+  const v={me:i,code:S.code||'',phase:S.phase,round:S.round,rounds:S.cfg.rounds,cfg:{rounds:S.cfg.rounds,spellSec:S.cfg.spellSec,planSec:S.cfg.planSec,resultSec:S.cfg.resultSec,spectator:S.cfg.spectator},ctl:ctlIdx(S)===i,rules:{start:RULES.start,cap:RULES.cap}};
+  v.players=S.players.map(p=>{
+    let done=false;
+    if(S.phase==='plan')done=S.sab[p.i]!==undefined;
+    else if(S.phase==='spell')done=!!(S.ans[p.i]&&S.ans[p.i].final);
+    return{i:p.i,name:p.name,spec:!!p.spec,connected:!!p.connected,score:p.score||0,tokens:p.spec?0:(p.tokens==null?RULES.start:p.tokens),done};
+  });
+  if(S.phase==='plan'&&cur){
+    const mine=S.sab[i];
+    v.plan={len:cur.word.length,pos:cur.pos,remainMs:Math.max(0,S.tp0+S.cfg.planSec*1000-now),mine:mine===undefined?undefined:mine,eff:Object.keys(EFF)};
+  }
+  if(S.phase==='spell'&&cur){
+    const myfx=spec?[]:(S.fx[i]||[]),end=dl(S,i),hintAtMs=S.t0+spellMs(S)*RULES.hintAt;
+    const a=S.ans[i],d=S.draft[i];
+    v.spell={zh:cur.zh,def:cur.def,pos:cur.pos,len:cur.word.length,first:cur.word[0],
+      last:now>=hintAtMs?cur.word[cur.word.length-1]:null,hintInMs:Math.max(0,hintAtMs-now),
+      remainMs:Math.max(0,end-now),totalMs:end-S.t0,fx:myfx,
+      freezeLeftMs:myfx.includes('freeze')?Math.max(0,S.t0+RULES.freezeMs-now):0,
+      seed:S.round*977+i*131+7,submitted:!!(a&&a.final),myText:a?a.text:(d?d.text:'')};
+  }
+  if(S.phase==='result'&&S.res){v.res=S.res}
+  if(S.phase==='final'){v.awards=awards(S)}
+  return v;
+}
+//#ENGINE-END
+
+// ================= 工具 =================
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EMOJI=['🦊','🐼','🐸','🐙','🦄','🐯','🐧','🦉','🐳'],COLORS=['#ff8787','#74c0fc','#8ce99a','#ffd43b','#da77f2','#ffa94d','#66d9e8','#b197fc','#a9e34b'];
+const CODECH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const OL={};const RC={joined:false,n:0};
+function app(h){const a=$('app');if(a)a.innerHTML=h}
+function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function ssSet(v){try{v?sessionStorage.setItem('ss_sess',JSON.stringify(v)):sessionStorage.removeItem('ss_sess')}catch(e){}}
+function ssGet(){try{return JSON.parse(sessionStorage.getItem('ss_sess')||'null')}catch(e){return null}}
+async function olWake(){try{if(navigator.wakeLock&&!OL.wl){OL.wl=await navigator.wakeLock.request('screen');OL.wl.addEventListener('release',()=>{OL.wl=null})}}catch(e){}}
+function rcBanner(on){const b=document.body;if(!b)return;let e=$('rcb');if(on){if(!e){e=document.createElement('div');e.id='rcb';b.appendChild(e)}e.textContent='🔌 连接断开，正在重连…'}else if(e&&e.remove)e.remove()}
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&OL.peer){olWake();try{if(OL.conn&&OL.conn.open)OL.conn.send({t:'ping'})}catch(e){}}});
+function olReset(){
+  try{clearInterval(OL.tk);clearInterval(OL.hb)}catch(e){}
+  try{OL.wl&&OL.wl.release()}catch(e){}
+  try{if(OL.S){clearTimeout(OL.S.th);clearTimeout(OL.S.hh);clearInterval(OL.S.ck)}}catch(e){}
+  try{OL.peer&&OL.peer.destroy()}catch(e){}
+  Object.keys(OL).forEach(k=>delete OL[k]);
+  if(document.body&&document.body.classList)document.body.classList.remove('tv');
+}
+function home(){
+  RC.joined=false;ssSet(null);rcBanner(false);olReset();
+  app(`<div class="big">🔤😈⌨️</div><h1>拼写大乱斗</h1><p class="sub c">Spelling Sabotage · 比谁英文拼得准，还能暗中使坏</p>
+  <div class="card sub">每回合：看中文释义和英文解释 → 暗中选择要捣乱的人 → 同时拼写 → 揭晓。<br>被捣乱的人会遇到冰冻 / 迷雾 / 乱序键盘 / 时间减半，但不知道是谁干的。</div>
+  <button class="btn" onclick="olHostScreen(false)">📱 创建房间（我也一起玩）</button><div style="height:10px"></div>
+  <button class="btn ghost" onclick="olHostScreen(true)">📺 创建房间（这台当电视大屏）</button><div style="height:10px"></div>
+  <button class="btn blue" onclick="olJoinScreen()">🔑 加入房间</button>`);
+}
+function olFatal(msg){clearInterval(OL.tk);app(`<div class="card c" style="margin-top:40px"><div class="big">😵</div><h2>${esc(msg)}</h2><button class="btn" onclick="home()">回到首页</button></div>`)}
+
+// ================= 房主 =================
+function olHostScreen(tv){
+  app(`<h2>${tv?'📺 大屏模式':'📱 创建房间'}</h2>
+  ${tv?'<div class="card sub">这台设备只显示公共信息，不参与游戏，全程自动推进。玩家用自己手机扫码加入。</div>':`<div class="card"><h2>你的名字</h2><input type="text" id="nm" maxlength="8" value="${esc(lsGet('ss_name')||'房主')}"></div>`}
+  <button class="btn" onclick="olHostStart(${tv?"''":"$('nm').value"},${tv})">创建</button><div style="height:10px"></div><button class="btn ghost" onclick="home()">← 返回</button>`);
+}
+function olHostStart(name,tv){
+  if(typeof Peer==='undefined'){olFatal('联机组件没加载成功，请检查网络后刷新页面');return}
+  name=(name||'').trim().slice(0,8)||(tv?'大屏':'房主');if(!tv)lsSet('ss_name',name);
+  olReset();app(`<div class="card c" style="margin-top:40px"><h2>正在创建房间…</h2></div>`);
+  const code=Array.from({length:4},()=>CODECH[Math.floor(Math.random()*CODECH.length)]).join('');
+  const peer=new Peer('sspell-'+code);OL.peer=peer;OL.isHost=true;OL.code=code;OL.me=0;
+  let opened=false;
+  peer.on('open',()=>{opened=true;olWake();
+    const S=newState({spectator:!!tv,resultSec:tv?15:0});S.code=code;
+    S.players=[{i:0,name,conn:null,connected:true,spec:!!tv,score:0,tokens:RULES.start}];
+    OL.S=S;olBroadcast();
+  });
+  peer.on('connection',conn=>{
+    conn.on('data',m=>{try{olHostMsg(conn,m)}catch(e){console.error(e)}});
+    conn.on('close',()=>olDrop(conn));
+  });
+  peer.on('error',e=>{
+    if(e.type==='unavailable-id'&&!opened){peer.destroy();olHostStart(name,tv)}
+    else if(!opened)olFatal('创建房间失败：'+e.type);
+  });
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+}
+function olHostMsg(conn,m){
+  const S=OL.S;if(!S||!m)return;
+  if(m.t==='ping'){try{conn.send({t:'pong'})}catch(e){}return}
+  if(m.t==='join'){
+    let name=String(m.name||'').trim().slice(0,8)||'玩家';
+    const re=S.players.find(p=>p.i!==0&&p.name===name&&(!p.connected||S.phase!=='lobby'));
+    if(re){
+      const old=re.conn;re.conn=conn;re.connected=true;conn._pi=re.i;
+      if(old&&old!==conn){try{old.close()}catch(e){}}
+      olBroadcast();return;
+    }
+    if(S.phase!=='lobby'){conn.send({t:'reject',msg:'游戏已经开始了，进不去啦（掉线重连请用原来的名字）'});return}
+    if(activeP(S).length>=RULES.maxPlayers){conn.send({t:'reject',msg:'房间已满（最多 8 位玩家）'});return}
+    const base=name;let n=2;while(S.players.some(q=>q.name===name))name=base+n++;
+    const p={i:S.players.length,name,conn,connected:true,score:0,tokens:RULES.start};S.players.push(p);conn._pi=p.i;
+    olBroadcast();return;
+  }
+  if(conn._pi==null)return;
+  olAct(conn._pi,m);
+}
+function olDrop(conn){
+  const S=OL.S;if(!S||conn._pi==null)return;
+  const i=conn._pi;
+  if(S.phase==='lobby'){
+    S.players=S.players.filter(p=>p.i!==i);
+    S.players.forEach((p,k)=>{p.i=k;if(p.conn)p.conn._pi=k});
+  }else{
+    const p=S.players[i];if(!p||p.conn!==conn)return;
+    p.connected=false;p.dcAt=Date.now();
+  }
+  olBroadcast();
+}
+function olAct(i,m){
+  const S=OL.S;if(!S)return;
+  const ctl=ctlIdx(S)===i;
+  switch(m.t){
+    case'cfg':if(i===0&&S.phase==='lobby'){
+      if([6,8,10].includes(m.rounds))S.cfg.rounds=m.rounds;
+      if([25,35,45].includes(m.spellSec))S.cfg.spellSec=m.spellSec;
+      if([15,20,30].includes(m.planSec))S.cfg.planSec=m.planSec;
+      if([0,10,15,25].includes(m.resultSec))S.cfg.resultSec=m.resultSec;
+      olBroadcast()}break;
+    case'start':if(ctl&&S.phase==='lobby'&&activeP(S).length>=2)olStartGame();break;
+    case'sab':if(submitSab(S,i,m))olCheckPlan();else olBroadcast();break;
+    case'ans':if(submitAns(S,i,m.text,!!m.final,Date.now())){if(m.final){olBroadcast();olCheckSpell()}}break;
+    case'next':if(ctl&&S.phase==='result')olNext();break;
+    case'again':if(ctl&&S.phase==='final'){S.phase='lobby';olBroadcast()}break;
+  }
+}
+function olClear(S){clearTimeout(S.th);clearTimeout(S.hh);clearInterval(S.ck)}
+function olStartGame(){const S=OL.S;olClear(S);startGame(S);olNextRound()}
+function olNextRound(){
+  const S=OL.S;olClear(S);
+  if(S.round>=S.cfg.rounds){S.phase='final';olBroadcast();return}
+  startRound(S,Date.now());
+  S.th=setTimeout(olBeginSpell,S.cfg.planSec*1000);
+  S.ck=setInterval(olCheckPlan,500);
+  olBroadcast();
+}
+function olCheckPlan(){const S=OL.S;if(S&&S.phase==='plan'&&planDone(S,Date.now()))olBeginSpell();else olBroadcast()}
+function olBeginSpell(){
+  const S=OL.S;if(!S||S.phase!=='plan')return;olClear(S);
+  beginSpell(S,Date.now());
+  S.th=setTimeout(olResolve,spellMs(S)+500);
+  S.hh=setTimeout(()=>{if(OL.S===S&&S.phase==='spell')olBroadcast()},spellMs(S)*RULES.hintAt+60);
+  S.ck=setInterval(olCheckSpell,500);
+  olBroadcast();
+}
+function olCheckSpell(){const S=OL.S;if(S&&S.phase==='spell'&&spellDone(S,Date.now()))olResolve()}
+function olResolve(){
+  const S=OL.S;if(!S||S.phase!=='spell')return;olClear(S);
+  resolve(S);
+  if(S.cfg.resultSec>0)S.th=setTimeout(olNext,S.cfg.resultSec*1000);
+  olBroadcast();
+}
+function olNext(){const S=OL.S;if(S&&S.phase==='result')olNextRound()}
+function olBroadcast(){
+  const S=OL.S;if(!S)return;const now=Date.now();
+  S.players.forEach(p=>{
+    const v=viewFor(S,p.i,now);
+    if(p.i===0)olRender(v);
+    else if(p.conn&&p.connected){try{p.conn.send({t:'view',view:v})}catch(e){}}
+  });
+}
+
+// ================= 加入 =================
+function olJoinScreen(prefill){
+  const qs=new URLSearchParams(location.search);
+  const code=(prefill||qs.get('room')||'').toUpperCase();
+  app(`<h2>加入房间</h2><div class="card"><h2>房间码</h2><input type="text" id="rc" maxlength="4" value="${esc(code)}" style="text-transform:uppercase;font-size:24px;letter-spacing:6px;text-align:center"></div>
+  <div class="card"><h2>你的名字</h2><input type="text" id="nm" maxlength="8" value="${esc(lsGet('ss_name'))}" placeholder="例如：小明"></div>
+  <button class="btn" onclick="olJoin($('rc').value,$('nm').value)">加入</button><div style="height:10px"></div><button class="btn ghost" onclick="home()">← 返回</button>`);
+}
+function olJoin(code,name,retry){
+  code=(code||'').trim().toUpperCase();name=(name||'').trim().slice(0,8);
+  if(code.length!==4||!name){olJoinScreen(code);return}
+  if(typeof Peer==='undefined'){olFatal('联机组件没加载成功，请检查网络后刷新页面');return}
+  lsSet('ss_name',name);
+  const keep=retry?{draft:OL.draft,dk:OL.dk}:null;
+  olReset();if(keep){OL.draft=keep.draft;OL.dk=keep.dk}
+  if(!retry){RC.joined=false;RC.n=0;app(`<div class="card c" style="margin-top:40px"><h2>正在连接房间 ${esc(code)}…</h2></div>`)}
+  const peer=new Peer();OL.peer=peer;OL.isHost=false;
+  let done=false,to=null;
+  const lost=why=>{
+    if(done)return;done=true;clearTimeout(to);clearInterval(OL.hb);
+    if(RC.joined&&RC.n<8){RC.n++;rcBanner(true);setTimeout(()=>{if(RC.joined)olJoin(code,name,true)},1200+RC.n*600)}
+    else{RC.joined=false;olFatal(why)}
+  };
+  to=setTimeout(()=>lost('连接超时：请确认房间码正确、房主页面还开着，或换同一个 Wi-Fi 再试'),15000);
+  peer.on('open',()=>{
+    const conn=peer.connect('sspell-'+code,{reliable:true});OL.conn=conn;
+    conn.on('open',()=>{conn.send({t:'join',name})});
+    conn.on('data',m=>{
+      OL.last=Date.now();
+      if(m.t==='view'){
+        clearTimeout(to);RC.joined=true;RC.n=0;rcBanner(false);ssSet({code,name});olWake();
+        if(!OL.hb){OL.last=Date.now();OL.hb=setInterval(()=>{if(Date.now()-OL.last>15000){try{conn.close()}catch(e){}lost('和房主的连接断开了')}else{try{conn.send({t:'ping'})}catch(e){}}},5000)}
+        OL.me=m.view.me;olRender(m.view);
+      }else if(m.t==='reject'){done=true;clearTimeout(to);RC.joined=false;ssSet(null);olFatal(m.msg)}
+    });
+    conn.on('close',()=>lost('和房主的连接断开了（可以用同一个名字重新加入）'));
+  });
+  peer.on('error',e=>{
+    if(e.type==='peer-unavailable'&&!RC.joined){done=true;clearTimeout(to);ssSet(null);olFatal('找不到这个房间，请检查房间码')}
+    else lost('连接出错：'+e.type);
+  });
+}
+function olSend(m){OL.isHost?olAct(0,m):(OL.conn&&OL.conn.open&&OL.conn.send(m))}
+
+// ================= 界面 =================
+const pTag=(v,i)=>{const p=v.players[i];return p?`<span class="dot" style="background:${COLORS[i%9]}"></span>${EMOJI[i%9]} ${esc(p.name)}`:'?'};
+function olRender(v){
+  OL.view=v;const me=v.players[v.me],spec=!!(me&&me.spec);
+  if(document.body&&document.body.classList)document.body.classList[spec?'add':'remove']('tv');
+  const key=v.phase+v.round+(spec?'s':'p');
+  if(v.phase==='spell'&&!spec&&OL.key===key&&OL.sentShown===v.spell.submitted){olSpellPatch(v);return}
+  OL.key=key;clearInterval(OL.tk);
+  if(spec)return olSpec(v);
+  ({lobby:olLobby,plan:olPlan,spell:olSpell,result:olResult,final:olFinal}[v.phase]||olLobby)(v);
+}
+function tick(deadline,total,onEnd){
+  clearInterval(OL.tk);
+  const f=()=>{const left=Math.max(0,deadline-Date.now());const t=$('tm'),b=$('tb');
+    if(t)t.textContent=Math.ceil(left/1000);if(b&&b.style)b.style.width=(total?Math.min(100,left/total*100):0)+'%';
+    if(left<=0){clearInterval(OL.tk);onEnd&&onEnd()}};
+  f();OL.tk=setInterval(f,200);
+}
+const hdr=v=>`<div class="hd"><span>第 ${v.round}/${v.rounds} 回合</span><span class="tm" id="tm">-</span></div><div class="timer"><i id="tb"></i></div>`;
+function scoreList(v,sorted){
+  const L=v.players.filter(p=>!p.spec);const mx=Math.max(1,...L.map(p=>p.score));
+  const arr=sorted?L.slice().sort((a,b)=>b.score-a.score):L;
+  return arr.map(p=>`<div class="pl ${p.i===v.me?'me':''}">${pTag(v,p.i)}${p.connected?'':'<span class="tag no">掉线</span>'}${v.phase==='lobby'?'':`<span class="tag">🎟️${p.tokens}</span>`}${v.phase==='plan'||v.phase==='spell'?(p.done?'<span class="tag ok">✔</span>':'<span class="tag">…</span>'):''}${v.phase==='lobby'?'':`<span class="bar"><i style="width:${Math.round(p.score/mx*100)}%"></i></span>`}<span class="sc">${p.score}</span></div>`).join('');
+}
+function qrInto(){try{const link=location.origin+location.pathname+'?room='+OL.view.code;const el=$('qr');if(el&&typeof QRCode!=='undefined'){el.innerHTML='';new QRCode(el,{text:link,width:OL.view&&document.body.classList.contains('tv')?260:170,height:OL.view&&document.body.classList.contains('tv')?260:170})}}catch(e){}}
+function olLobby(v){
+  const n=v.players.filter(p=>!p.spec).length,host=v.me===0;
+  const sel=(id,vals,cur,fmt)=>`<select id="${id}" onchange="olCfg()" ${host?'':'disabled'} style="padding:8px;border-radius:10px;background:var(--bg);color:var(--tx);border:2px solid var(--card2);font-size:16px">${vals.map(x=>`<option value="${x}" ${x===cur?'selected':''}>${fmt(x)}</option>`).join('')}</select>`;
+  app(`<h1>拼写大乱斗</h1><div class="card c"><div class="sub">房间码</div><div style="font-size:54px;font-weight:900;letter-spacing:8px;color:var(--ac)">${esc(v.code)}</div><div id="qr" style="display:flex;justify-content:center;margin:8px 0;background:#fff;padding:8px;border-radius:12px;width:fit-content;margin-left:auto;margin-right:auto"></div><div class="sub">用手机扫码，或打开同一网址输入房间码</div></div>
+  <div class="card"><h2>玩家 ${n}/${RULES.maxPlayers}</h2>${v.players.map((p,i)=>p.spec?`<div class="pl">📺 ${esc(p.name)}（大屏）</div>`:`<div class="pl ${i===v.me?'me':''}">${pTag(v,i)}${i===0?'<span class="tag">房主</span>':''}${p.connected?'':'<span class="tag no">掉线</span>'}</div>`).join('')}</div>
+  <div class="card"><h2>设置${host?'':'（房主可改）'}</h2><div class="row" style="margin:6px 0">回合数<span class="sp"></span>${sel('c_r',[6,8,10],v.cfg.rounds,x=>x+' 回合')}</div>
+  <div class="row" style="margin:6px 0">拼写时间<span class="sp"></span>${sel('c_s',[25,35,45],v.cfg.spellSec,x=>x+' 秒')}</div>
+  <div class="row" style="margin:6px 0">谈判/出手时间<span class="sp"></span>${sel('c_p',[15,20,30],v.cfg.planSec,x=>x+' 秒')}</div>
+  <div class="row" style="margin:6px 0">揭晓后自动下一回合<span class="sp"></span>${sel('c_a',[0,10,15,25],v.cfg.resultSec,x=>x?x+' 秒':'手动')}</div></div>
+  <div class="card sub">规则：每回合先看到单词长度和词性，谈判后暗中选人使坏（每次消耗 🎟️ 令牌）；然后所有人同时看中文释义 + 英文解释拼写。拼对 10 分，越快越高；使坏成功 +2；被黑仍拼对 +2。🎟️ 本回合没用就 +1。</div>
+  ${v.ctl?`<button class="btn" ${n<2?'disabled':''} onclick="olSend({t:'start'})">${n<2?'至少 2 位玩家':'开始游戏'}</button>`:'<div class="card c sub">等待房主开始…</div>'}`);
+  qrInto();
+}
+function olCfg(){olSend({t:'cfg',rounds:+$('c_r').value,spellSec:+$('c_s').value,planSec:+$('c_p').value,resultSec:+$('c_a').value})}
+function olPlan(v){
+  const P=v.plan,me=v.players[v.me];
+  if(OL.selK!==v.round){OL.selK=v.round;OL.sel={type:null,target:null}}
+  const s=OL.sel,mine=P.mine;
+  const effs=Object.keys(EFF);
+  let box;
+  if(mine!==undefined){
+    box=`<div class="card c"><div class="big pop">${mine?EFF[mine.type].emoji:'🕊️'}</div><h2>${mine?`你对 ${pTag(v,mine.target)} 使用了「${EFF[mine.type].name}」`:'你选择按兵不动'}</h2><div class="sub">只有你知道。等其他人出手…</div></div>`;
+  }else{
+    box=`<div class="card"><h2>🎯 选择捣乱方式</h2><div class="eff">${effs.map(k=>`<button class="ef ${s.type===k?'on':''}" ${me.tokens<EFF[k].cost?'disabled':''} onclick="olSel('type','${k}')"><b>${EFF[k].emoji} ${EFF[k].name}</b> <span class="tag">🎟️×${EFF[k].cost}</span><br><span class="sub">${EFF[k].desc}</span></button>`).join('')}</div></div>
+    <div class="card"><h2>👤 选择目标</h2><div class="tg">${v.players.filter(p=>!p.spec&&p.i!==v.me).map(p=>`<button class="tgb ${s.target===p.i?'on':''}" onclick="olSel('target',${p.i})">${pTag(v,p.i)}</button>`).join('')}</div></div>
+    <button class="btn" ${s.type&&s.target!=null?'':'disabled'} onclick="olSabGo()">🤫 确认出手</button><div style="height:8px"></div>
+    <button class="btn ghost" onclick="olSend({t:'sab',skip:true})">我不出手（省令牌，回合末 +1🎟️）</button>`;
+  }
+  app(`${hdr(v)}<div class="card c"><div class="sub">本回合单词</div><div class="slots">${Array.from({length:P.len},()=>'<div class="slot"></div>').join('')}</div><div>${P.len} 个字母 · <span class="pos">${esc(P.pos)}</span></div><div class="sub" style="margin-top:6px">先当面讲讲价、拉拉盟友吧 🗣️ 你有 🎟️${me.tokens}</div></div>${box}<div class="card">${scoreList(v,true)}</div>`);
+  tick(Date.now()+P.remainMs,v.cfg.planSec*1000);
+}
+function olSel(k,x){OL.sel[k]=x;olPlan(OL.view)}
+function olSabGo(){const s=OL.sel;if(s.type&&s.target!=null)olSend({t:'sab',type:s.type,target:s.target})}
+// ---- 拼写阶段 ----
+function seeded(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function layoutFor(v){
+  const fx=v.spell.fx;let L='qwertyuiop|asdfghjkl|zxcvbnm'.split('|');
+  if(fx.includes('shuffle')){const r=seeded(v.spell.seed),a='abcdefghijklmnopqrstuvwxyz'.split('');for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}L=[a.slice(0,9).join(''),a.slice(9,18).join(''),a.slice(18).join('')]}
+  return L;
+}
+function slotsHTML(v){const S=v.spell,fog=S.fx.includes('fog'),t=OL.draft||'';return Array.from({length:S.len},(_,i)=>`<div class="slot ${t[i]?'f':''}">${t[i]?(fog?'●':esc(t[i])):''}</div>`).join('')}
+function hintLine(S){return `首字母 <b style="color:var(--ac)">${esc(S.first.toUpperCase())}</b>${S.last?` · 末字母 <b style="color:var(--ac)">${esc(S.last.toUpperCase())}</b>`:' · <span class="sub">末字母稍后揭晓</span>'}`}
+function olSpell(v){
+  const S=v.spell;
+  if(OL.dk!==v.round){OL.dk=v.round;OL.draft=S.myText||''}
+  else if(S.myText&&!OL.draft)OL.draft=S.myText;
+  OL.sentShown=S.submitted;OL.deadline=Date.now()+S.remainMs;OL.frozenUntil=Date.now()+S.freezeLeftMs;
+  const L=layoutFor(v);
+  const eff=S.fx.length?`<div class="warn">😈 有人对你出手了：${S.fx.map(k=>EFF[k].emoji+EFF[k].name).join('、')}（不知道是谁）</div>`:'';
+  const kb=S.submitted?`<div class="card c"><div class="big pop">✅</div><h2>已提交</h2><div class="sub">等其他人…</div></div>`:
+  `<div class="kb" id="kb">${L.map(r=>`<div class="kr">${r.split('').map(c=>`<button class="k" onclick="olKey('${c}')">${c}</button>`).join('')}</div>`).join('')}
+  <div class="kr"><button class="k w" onclick="olKey('<')">⌫</button><button class="k w" style="background:var(--ac);color:#111;flex:2;max-width:160px" onclick="olSubmit()">提交 ✔</button></div><div class="lock" id="lk" style="display:none"></div></div>`;
+  app(`${hdr(v)}${eff}<div class="card"><div class="zh">${esc(S.zh)}</div><div class="def">${esc(S.def)}</div><div class="c"><span class="pos">${esc(S.pos)}</span> · ${S.len} 个字母</div><div class="c" style="margin-top:4px" id="hint">${hintLine(S)}</div><div class="slots" id="sl">${slotsHTML(v)}</div></div>${kb}<div class="card" id="dn">${doneLine(v)}</div>`);
+  tick(OL.deadline,S.totalMs,()=>{if(!OL.view.spell.submitted&&OL.view.phase==='spell')olSubmit(true)});
+  lockTick();clearInterval(OL.lkI);OL.lkI=setInterval(lockTick,200);
+}
+function lockTick(){
+  const lk=$('lk');if(!lk||!lk.style)return;
+  const left=OL.frozenUntil-Date.now();
+  if(left>0){lk.style.display='flex';lk.innerHTML='🧊 冰冻中 '+Math.ceil(left/1000)+' 秒'}else lk.style.display='none';
+}
+function doneLine(v){return v.players.filter(p=>!p.spec).map(p=>`<span class="tag ${p.done?'ok':''}">${EMOJI[p.i%9]} ${esc(p.name)} ${p.done?'✔':'…'}</span>`).join(' ')}
+function olSpellPatch(v){
+  const S=v.spell;
+  const d=$('dn');if(d)d.innerHTML=doneLine(v);
+  const h=$('hint');if(h)h.innerHTML=hintLine(S);
+  OL.view=v;
+}
+function olKey(c){
+  const v=OL.view;if(!v||v.phase!=='spell'||v.spell.submitted||OL.frozenUntil>Date.now()||OL.done)return;
+  OL.draft=OL.draft||'';
+  if(c==='<')OL.draft=OL.draft.slice(0,-1);else if(OL.draft.length<v.spell.len)OL.draft+=c;
+  const sl=$('sl');if(sl)sl.innerHTML=slotsHTML(v);
+  olSend({t:'ans',text:OL.draft,final:false});
+}
+function olSubmit(auto){
+  const v=OL.view;if(!v||v.phase!=='spell'||v.spell.submitted)return;
+  if(OL.frozenUntil>Date.now()&&!auto)return;
+  olSend({t:'ans',text:OL.draft||'',final:true});
+  v.spell.submitted=true;OL.sentShown=true;
+  const kb=$('kb');if(kb)kb.outerHTML=`<div class="card c"><div class="big pop">✅</div><h2>已提交</h2><div class="sub">等其他人…</div></div>`;
+}
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('keydown',e=>{
+  const v=OL.view;if(!v||v.phase!=='spell'||v.spell.fx.includes('shuffle'))return;
+  if(e.target&&e.target.tagName==='INPUT')return;
+  if(/^[a-zA-Z]$/.test(e.key))olKey(e.key.toLowerCase());else if(e.key==='Backspace')olKey('<');else if(e.key==='Enter')olSubmit();
+});
+// ---- 揭晓 ----
+function ptsStr(p){const a=[];if(p.base)a.push('拼对 '+p.base);if(p.speed)a.push('速度 +'+p.speed);if(p.kill)a.push('使坏成功 +'+p.kill);if(p.survive)a.push('逆风 +'+p.survive);return a.join(' · ')||'—'}
+function resultBody(v){
+  const R=v.res;
+  return `<div class="card c pop"><div class="sub">正确拼写</div><div class="ans" style="font-size:38px;color:var(--ac);letter-spacing:3px">${esc(R.word)}</div><div>${esc(R.zh)} · <span class="pos">${esc(R.pos)}</span></div></div>
+  <div class="card"><h2>本回合成绩</h2>${R.entries.map(e=>`<div class="pl ${e.i===v.me?'me':''}">${pTag(v,e.i)}<span class="ans">${esc(e.text||'（空）')}</span><span class="tag ${e.ok?'ok':'no'}">${e.ok?'✔ 第'+e.rank+'名 '+(e.t/1000).toFixed(1)+'s':'✘'}</span>${e.fx.map(k=>`<span class="tag">${EFF[k].emoji}</span>`).join('')}<span class="sc">+${e.pts.total}</span></div><div class="sub" style="margin:-2px 0 4px 12px">${ptsStr(e.pts)}</div>`).join('')}</div>
+  <div class="card"><h2>😈 暗箭揭晓</h2>${R.sabs.length?R.sabs.map(s=>`<div class="pl">${pTag(v,s.from)} → ${pTag(v,s.to)} ${EFF[s.type].emoji}${EFF[s.type].name}<span class="tag ${s.res==='fail'?'ok':'no'}">${s.res==='fail'?'得手 +2':'没拦住'}</span></div>`).join(''):'<div class="sub">本回合没人出手，一片祥和 🕊️</div>'}</div>
+  <div class="card"><h2>总分</h2>${scoreList(v,true)}</div>`;
+}
+function olResult(v){
+  const nx=v.round>=v.rounds?'查看最终结果':'下一回合';
+  app(`${resultBody(v)}${v.ctl?`<button class="btn" onclick="olSend({t:'next'})">${nx}</button>`:'<div class="card c sub">等待下一回合…</div>'}${v.cfg.resultSec?`<div class="c sub" id="auto"></div>`:''}`);
+  if(v.cfg.resultSec){const end=Date.now()+v.cfg.resultSec*1000;OL.tk=setInterval(()=>{const l=Math.max(0,Math.ceil((end-Date.now())/1000));const a=$('auto');if(a)a.textContent=l+' 秒后自动下一回合'},300)}
+}
+function finalBody(v){
+  const L=v.players.filter(p=>!p.spec).slice().sort((a,b)=>b.score-a.score);
+  const medal=['🥇','🥈','🥉'];
+  return `<h1>🏆 最终结果</h1><div class="card">${L.map((p,k)=>`<div class="pl pop ${p.i===v.me?'me':''}" style="font-size:${k<3?20:16}px">${medal[k]||(k+1)+'.'} ${pTag(v,p.i)}<span class="sc">${p.score}</span></div>`).join('')}</div>
+  <div class="card"><h2>荣誉榜</h2>${(v.awards||[]).map(a=>`<div class="pl">${a.k}<span class="sp"></span>${pTag(v,a.i)} <span class="tag">${a.note}</span></div>`).join('')}</div>`;
+}
+function olFinal(v){app(`${finalBody(v)}${v.ctl?`<button class="btn" onclick="olSend({t:'again'})">再来一局</button>`:'<div class="card c sub">等待房主…</div>'}<div style="height:8px"></div><button class="btn ghost" onclick="home()">退出</button>`)}
+// ---- 电视大屏 ----
+function olSpec(v){
+  const tvTop=`<div class="hd" style="font-size:26px"><span>🔤 拼写大乱斗 · 房间 ${esc(v.code)}</span>${v.round?`<span>第 ${v.round}/${v.rounds} 回合 · <span class="tm" id="tm">-</span></span>`:''}</div>${v.round?'<div class="timer"><i id="tb"></i></div>':''}`;
+  if(v.phase==='lobby'){
+    app(`<div class="tvg"><div><h1 style="font-size:64px;text-align:left">拼写大乱斗</h1><div class="card"><h2 style="font-size:28px">玩家 ${v.players.filter(p=>!p.spec).length}/${RULES.maxPlayers}</h2>${v.players.filter(p=>!p.spec).map(p=>`<div class="pl" style="font-size:28px">${pTag(v,p.i)}</div>`).join('')||'<div class="sub">等待玩家扫码加入…</div>'}</div></div>
+    <div class="card c"><div class="sub" style="font-size:22px">房间码</div><div style="font-size:96px;font-weight:900;letter-spacing:10px;color:var(--ac)">${esc(v.code)}</div><div id="qr" style="display:flex;justify-content:center;background:#fff;padding:10px;border-radius:14px;width:fit-content;margin:8px auto"></div>${v.ctl?`<button class="btn" onclick="olSend({t:'start'})">开始游戏</button>`:'<div class="sub" style="font-size:22px">由第一位玩家点击「开始游戏」</div>'}</div></div>`);
+    qrInto();return;
+  }
+  if(v.phase==='plan'){
+    const P=v.plan;
+    app(`${tvTop}<div class="tvg"><div class="card c"><div class="sub" style="font-size:24px">本回合单词</div><div class="slots">${Array.from({length:P.len},()=>'<div class="slot"></div>').join('')}</div><div style="font-size:32px">${P.len} 个字母 · <span class="pos">${esc(P.pos)}</span></div><div class="warn" style="font-size:28px;margin-top:16px">🗣️ 谈判时间！看看手机，暗中选择要捣乱的人</div></div><div class="card">${scoreList(v,true)}</div></div>`);
+    tick(Date.now()+P.remainMs,v.cfg.planSec*1000);return;
+  }
+  if(v.phase==='spell'){
+    const S=v.spell;
+    app(`${tvTop}<div class="tvg"><div class="card"><div class="zh">${esc(S.zh)}</div><div class="def">${esc(S.def)}</div><div class="c" style="font-size:28px"><span class="pos">${esc(S.pos)}</span> · ${S.len} 个字母 · ${hintLine(S)}</div><div class="slots">${Array.from({length:S.len},(_,i)=>`<div class="slot ${i===0?'f':''}">${i===0?esc(S.first):''}</div>`).join('')}</div></div><div class="card">${scoreList(v,false)}</div></div>`);
+    tick(Date.now()+S.remainMs,S.totalMs);return;
+  }
+  if(v.phase==='result'){
+    app(`${v.round?`<div class="hd" style="font-size:26px"><span>🔤 第 ${v.round}/${v.rounds} 回合揭晓</span></div>`:''}<div class="tvg"><div>${resultBody(v).replace(/<div class="card"><h2>总分<\/h2>[\s\S]*$/,'')}</div><div class="card"><h2 style="font-size:26px">总分</h2>${scoreList(v,true)}${v.cfg.resultSec?`<div class="c sub" id="auto"></div>`:''}</div></div>`);
+    if(v.cfg.resultSec){const end=Date.now()+v.cfg.resultSec*1000;OL.tk=setInterval(()=>{const l=Math.max(0,Math.ceil((end-Date.now())/1000));const a=$('auto');if(a)a.textContent=l+' 秒后自动下一回合'},300)}
+    return;
+  }
+  app(`${finalBody(v)}${v.ctl?`<button class="btn" onclick="olSend({t:'again'})">再来一局</button>`:''}`);
+}
+// 启动：自动回到房间
+(function boot(){
+  if(typeof document==='undefined')return;
+  const ss=ssGet(),qs=new URLSearchParams(location.search);
+  if(ss&&ss.code&&ss.name&&(!qs.get('room')||qs.get('room').toUpperCase()===ss.code)){RC.joined=true;olJoin(ss.code,ss.name,false);return}
+  if(qs.get('room')){olJoinScreen();return}
+  home();
+})();
+</script>
+</body>
+</html>
