@@ -66,8 +66,8 @@ details summary{cursor:pointer;color:var(--mute)}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
-const COLORS=['#e4572e','#2e86ab','#3fa34d','#f2a900','#8e5ea2','#e17aa4','#2ab7ca'];
-const EMOJI=['🦊','🐙','🐢','🦁','🦄','🐼','🐸'];
+const COLORS=['#e4572e','#2e86ab','#3fa34d','#f2a900','#8e5ea2','#e17aa4','#2ab7ca','#d9480f'];
+const EMOJI=['🦊','🐙','🐢','🦁','🦄','🐼','🐸','🦉'];
 const POOL=[
  {k:'chicken',e:'🐔',n:'会唱歌的鸡',p:20,up:['传闻：会唱歌的鸡登上春晚，全国疯抢！','传闻：有人用鸡的歌声治好了失眠，药房门口排长队。'],dn:['传闻：邻居集体投诉鸡半夜开演唱会，要被禁养！','传闻：鸡唱歌跑调被网友群嘲，粉丝集体脱粉。']},
  {k:'socks',e:'🧦',n:'臭袜子',p:5,up:['传闻：臭袜子被发现是新型清洁能源！','传闻：某富豪宣布收藏臭袜子，说这是“生活的味道”。'],dn:['传闻：袜子仓库爆仓，熏晕了三个保安。','传闻：科学家证明臭袜子其实是细菌的培养皿。']},
@@ -208,7 +208,7 @@ const volTag=g=>g.vol>0.11?'🎢大':g.vol>0.08?'〰️中':'🧘小';
 const secretHtml=(g,r)=>`<div class="secret">🕵️ <b>你是内幕人！</b>你掌握的传闻：<br>「${esc(r.text)}」<br>真相：${r.real?`<b>是真的</b>，${g.e}${g.n}会${r.dir>0?'涨 📈':'跌 📉'}。`:`<b>是假的</b>！${g.e}${g.n}其实会${r.dir>0?'跌 📉':'涨 📈'}。`}<br><small>可以悄悄赚钱，也可以编故事忽悠别人。</small></div>`;
 const notInsider=`<div class="card"><h2>🙈 你不是内幕人</h2><p style="margin:0">你只知道公开传闻。讨论时找出谁在撒谎，也可以假装自己是内幕人！</p></div>`;
 function makeRumors(goods,n){
-  const cnt=Math.min(goods.length,n>=4?3:2);
+  const cnt=Math.min(goods.length,n>=7?4:n>=4?3:2);
   return [...goods].sort(()=>Math.random()-.5).slice(0,cnt).map(g=>{const dir=Math.random()<.5?1:-1;return {gk:g.k,dir,real:Math.random()<.5,text:pick(dir>0?g.up:g.dn)}});
 }
 function pickInsiders(cnt,players){const a=[...players].sort(()=>Math.random()-.5);return Array.from({length:cnt},(_,k)=>a[k%a.length])}
@@ -342,9 +342,9 @@ const hold=p=>GOODS.reduce((s,g)=>s+p.inv[g.k],0);
 
 function setup(){
   clearInterval(tick);
-  const c=window._cfg||(window._cfg={n:4,rounds:8,timer:false,packs:['absurd'],names:EMOJI.slice(0,6).map((e,i)=>'玩家'+(i+1))});
-  app(`<button class="btn ghost" style="margin-bottom:8px" onclick="home()">← 返回首页</button><div class="big">🐔🧦🥮🦆🧀</div><h1 style="text-align:center">离谱黑市</h1><p class="sub" style="text-align:center">一台设备传着玩 · 2–6 人 · 靠听八卦和胆量发家致富</p>
-  <div class="card"><h2>玩家人数</h2><div class="seg">${[2,3,4,5,6].map(n=>`<button class="${c.n==n?'on':''}" onclick="cfg('n',${n})">${n}</button>`).join('')}</div></div>
+  const c=window._cfg||(window._cfg={n:4,rounds:8,timer:false,packs:['absurd'],names:EMOJI.slice(0,8).map((e,i)=>'玩家'+(i+1))});
+  app(`<button class="btn ghost" style="margin-bottom:8px" onclick="home()">← 返回首页</button><div class="big">🐔🧦🥮🦆🧀</div><h1 style="text-align:center">离谱黑市</h1><p class="sub" style="text-align:center">一台设备传着玩 · 2–8 人 · 靠听八卦和胆量发家致富</p>
+  <div class="card"><h2>玩家人数</h2><div class="seg">${[2,3,4,5,6,7,8].map(n=>`<button class="${c.n==n?'on':''}" onclick="cfg('n',${n})">${n}</button>`).join('')}</div></div>
   <div class="card"><h2>摊主名字</h2>${Array.from({length:c.n},(_,i)=>`<div class="row" style="margin:6px 0"><span>${EMOJI[i]}</span><input type="text" value="${esc(c.names[i])}" maxlength="8" oninput="window._cfg.names[${i}]=this.value"></div>`).join('')}</div>
   <div class="card"><h2>选择题库</h2>${packBar(c.packs,id=>`togglePack('${id}')`)}<p class="sub" style="margin:8px 0 0">本局从这个题库的 ${packPool(c.packs).length} 种商品里抽 5 种。美股八卦纯属虚构，非投资建议。</p></div>
   <div class="card"><h2>回合数</h2><div class="seg">${[6,8,10].map(n=>`<button class="${c.rounds==n?'on':''}" onclick="cfg('rounds',${n})">${n}</button>`).join('')}</div>
@@ -569,7 +569,7 @@ function olHostMsg(conn,m){
       olBroadcast();return;
     }
     if(S.phase!=='lobby'){conn.send({t:'reject',msg:'游戏已经开始了，进不去啦（掉线重连请用原来的名字）'});return}
-    if(S.players.filter(q=>!q.spec).length>=6){conn.send({t:'reject',msg:'房间已满（最多 6 位玩家）'});return}
+    if(S.players.filter(q=>!q.spec).length>=8){conn.send({t:'reject',msg:'房间已满（最多 8 位玩家）'});return}
     let base=name,n=2;while(S.players.some(q=>q.name===name))name=base+n++;
     const p={i:S.players.length,name,conn,connected:true};S.players.push(p);conn._pi=p.i;
     olBroadcast();return;
