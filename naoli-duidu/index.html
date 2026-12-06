@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>脑力对赌</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#15152e;color:#f1f1fa;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+#app{max-width:520px;margin:0 auto;padding:16px 14px 40px}
+#app.tv{max-width:1100px;font-size:1.35em}
+h1{font-size:30px;margin:6px 0}h2{font-size:19px;margin:4px 0 10px}
+.sub{color:#a8a8c8;margin:0 0 16px}
+.card{background:#22224a;border-radius:16px;padding:14px;margin:10px 0}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px;font-size:17px;font-weight:700;background:#ffd43b;color:#222;cursor:pointer}
+.btn.ghost{background:#2d2d5c;color:#ddd}.btn.blue{background:#4dabf7;color:#10202e}.btn:disabled{opacity:.4}
+.gap{height:10px}
+input[type=text]{width:100%;padding:12px;font-size:18px;border-radius:12px;border:2px solid #3b3b73;background:#15152e;color:#fff}
+.big{font-size:56px;text-align:center}
+.code{font-size:54px;letter-spacing:10px;font-weight:800;text-align:center;color:#ffd43b}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{background:#2d2d5c;border-radius:20px;padding:6px 12px;font-size:15px}
+.chip.on{background:#ffd43b;color:#222;font-weight:700}
+.opt{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#2d2d5c;color:#fff;border:2px solid transparent;border-radius:14px;padding:14px;font-size:18px;margin:8px 0;cursor:pointer}
+.opt b{background:#15152e;border-radius:8px;padding:2px 9px}
+.opt.sel{border-color:#ffd43b;background:#3b3b73}
+.opt.ok{border-color:#51cf66;background:#1f4d33}.opt.no{border-color:#ff6b6b;background:#5a2430}
+.bets{display:flex;gap:8px;margin:10px 0}.bets button{flex:1}
+.bar{height:8px;background:#2d2d5c;border-radius:6px;overflow:hidden;margin:6px 0 12px}.bar i{display:block;height:100%;width:100%;background:#ffd43b;transition:width .2s linear}
+.cdn{float:right;font-weight:800;color:#ffd43b}
+.tag{display:inline-block;background:#ffd43b;color:#222;font-weight:800;border-radius:8px;padding:2px 10px;font-size:13px}
+.cardlist{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.item{background:#2d2d5c;border-radius:14px;padding:14px;font-size:22px;text-align:center}
+.item small{display:block;color:#a8a8c8;font-size:13px}
+table{width:100%;border-collapse:collapse}th,td{padding:7px 4px;text-align:center;border-bottom:1px solid #33336a}
+td:first-child,th:first-child{text-align:left}
+.up{color:#51cf66;font-weight:700}.dn{color:#ff6b6b;font-weight:700}
+.lk{color:#51cf66}.off{opacity:.45}
+#rcb{position:fixed;left:0;right:0;top:0;z-index:9;background:#e03131;color:#fff;text-align:center;padding:8px;font-weight:700}
+.q{font-size:22px;line-height:1.4}
+#app.tv .q{font-size:34px}
+details summary{cursor:pointer;color:#a8a8c8}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+// ================= 基础工具 =================
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app=(h,tv)=>{const a=$('app');a.innerHTML=h;a.className=tv?'tv':''};
+const rnd=n=>Math.floor(Math.random()*n);
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const L='ABCD';
+const CODECH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function ssSet(v){try{v?sessionStorage.setItem('nldd_sess',JSON.stringify(v)):sessionStorage.removeItem('nldd_sess')}catch(e){}}
+function ssGet(){try{return JSON.parse(sessionStorage.getItem('nldd_sess')||'null')}catch(e){return null}}
+
+// ================= 题库 =================
+// 记忆场景：每个主题 12 个物品，每回合抽 6 个展示，另 6 个是“很合理但没出现”的干扰项
+const THEMES={
+'厨房':['🍳 平底锅','🔪 菜刀','🥄 汤勺','🧂 盐罐','🍚 电饭煲','🥢 筷子','🫖 水壶','🧅 洋葱','🥚 鸡蛋','🧈 黄油','🥣 汤碗','🍴 叉子'],
+'书包':['📕 课本','✏️ 铅笔','📐 三角尺','🧃 果汁','🔑 钥匙','🎧 耳机','📓 笔记本','🖍️ 蜡笔','🍪 饼干','🧴 水壶','📎 回形针','💳 饭卡'],
+'行李箱':['👕 T恤','🩴 人字拖','🪥 牙刷','📷 相机','🧴 防晒霜','🕶️ 墨镜','🔌 充电器','🛂 护照','🧢 帽子','🩳 短裤','📖 旅游书','☂️ 折叠伞'],
+'办公桌':['💻 电脑','🖱️ 鼠标','☕ 咖啡杯','📎 回形针','🗂️ 文件夹','🪴 盆栽','📱 手机','🖊️ 圆珠笔','📅 台历','🔦 台灯','🧮 计算器','📌 图钉'],
+'冰箱':['🥛 牛奶','🧀 芝士','🍎 苹果','🥚 鸡蛋','🥬 青菜','🍗 鸡腿','🧃 果汁','🍅 番茄','🥩 牛排','🍦 冰淇淋','🫙 酱料','🥕 胡萝卜'],
+'沙滩':['🏖️ 沙滩伞','🩱 泳衣','🏄 冲浪板','🥥 椰子','🦀 螃蟹','🐚 贝壳','🧴 防晒霜','🏐 沙滩排球','🕶️ 墨镜','🍉 西瓜','🪣 小水桶','🛟 救生圈'],
+'工具箱':['🔨 锤子','🪛 螺丝刀','🔧 扳手','🪚 锯子','📏 卷尺','🔩 螺丝','🪜 梯子','🧲 磁铁','🔦 手电筒','🧵 麻绳','🪣 油漆桶','🖌️ 刷子']
+};
+// 常识题：第一项是正确答案，出题时会打乱选项
+const SENSE=[
+['一年中有几个月是 31 天？','7 个','5 个','6 个','8 个'],
+['成年人的身体一共有多少块骨头？','206 块','106 块','306 块','406 块'],
+['一天有多少分钟？','1440','1240','1360','1520'],
+['一副扑克牌（不含大小王）有多少张？','52 张','48 张','54 张','56 张'],
+['人体最大的器官是什么？','皮肤','肝脏','肺','大肠'],
+['蜘蛛有几条腿？','8 条','6 条','10 条','4 条'],
+['昆虫（比如蚂蚁）有几条腿？','6 条','4 条','8 条','10 条'],
+['月球绕地球一圈大约要多久？','约 27 天','约 7 天','约 90 天','约 365 天'],
+['闰年的 2 月有几天？','29 天','28 天','30 天','27 天'],
+['离太阳最近的行星是？','水星','金星','火星','地球'],
+['人体正常体温大约是多少摄氏度？','37 ℃','33 ℃','40 ℃','35 ℃'],
+['围棋的标准棋盘是几乘几？','19 × 19','15 × 15','9 × 9','21 × 21'],
+['国际象棋每一方开局有多少枚棋子？','16 枚','12 枚','20 枚','32 枚'],
+['一打（dozen）是多少个？','12 个','10 个','20 个','24 个'],
+['植物光合作用主要吸收什么气体？','二氧化碳','氧气','氮气','氢气'],
+['世界第一高峰是哪座？','珠穆朗玛峰','乞力马扎罗山','富士山','乔戈里峰（K2）'],
+['人类有多少对肋骨？','12 对','10 对','8 对','14 对'],
+['地球自转一圈大约需要多久？','24 小时','12 小时','30 天','365 天'],
+['一年大约有多少个星期？','52 个','48 个','56 个','60 个'],
+['最小的质数是？','2','0','1','3'],
+['1 公斤棉花和 1 公斤铁，哪个更重？','一样重','棉花','铁','看天气'],
+['北极熊的皮肤是什么颜色？','黑色','白色','粉红色','淡黄色'],
+['马来西亚国旗上有几条红白相间的横条纹？','14 条','10 条','12 条','13 条'],
+['马来西亚一共有几个州（不含联邦直辖区）？','13 个','12 个','14 个','11 个'],
+['现行乒乓球比赛，每一局先拿到多少分获胜（不考虑平分）？','11 分','15 分','21 分','7 分'],
+['夏季奥运会每几年举办一届？','4 年','2 年','3 年','5 年'],
+['地球表面大约百分之几被海洋覆盖？','约 71%','约 51%','约 61%','约 91%'],
+['成年人一般有多少颗恒牙（含智齿）？','32 颗','28 颗','30 颗','36 颗'],
+['声音可以在真空中传播吗？','不能','可以，而且更快','可以，但更慢','取决于温度'],
+['钻石的主要成分是什么？','碳','硅','钙','铁'],
+['世界上最大的哺乳动物是？','蓝鲸','非洲象','大白鲨','长颈鹿'],
+['足球比赛中，每队同时上场多少名球员（含守门员）？','11 名','9 名','10 名','12 名'],
+['篮球比赛中，每队同时在场上的有几人？','5 人','4 人','6 人','7 人'],
+['成年人静息时，心脏每分钟大约跳多少下？','60–100 下','30–40 下','120–150 下','180 下以上'],
+['蜜蜂有几对翅膀？','2 对','1 对','3 对','4 对'],
+['北半球白天最长的一天大约在哪个节气？','夏至','春分','秋分','冬至'],
+['彩虹通常说有几种颜色？','7 种','5 种','6 种','8 种']
+];
+
+// ================= 游戏引擎（只在房主设备上运行，房主说了算） =================
+const OL={};
+const SENSE_SEC=20,RECALL_SEC=20,MAXP=8;
+function newState(name,tv){
+  return {phase:'lobby',cfg:{rounds:8,mem:8,spectator:!!tv,resSec:15},round:0,
+    players:[{i:0,name,conn:null,connected:true,spec:!!tv,score:10,sc:0,rc:0,best:0,pass:2}],
+    card:[],rest:[],theme:'',sense:null,recall:null,ans:{sense:{},recall:{}},res:null,deck:[],deadline:0,th:null};
+}
+function controller(){const S=OL.S;const k=S.players.findIndex(p=>!p.spec&&p.connected);return k<0?0:k}
+function phaseTimer(ms,fn){const S=OL.S;clearTimeout(S.th);S.deadline=ms?Date.now()+ms:0;if(ms)S.th=setTimeout(()=>{if(OL.S===S)fn()},ms)}
+function startGame(){
+  const S=OL.S;
+  S.players.forEach(p=>{p.score=10;p.sc=0;p.rc=0;p.best=0;p.pass=2});
+  S.round=0;S.deck=[];nextRound();
+}
+function nextRound(){
+  const S=OL.S;
+  if(S.round>=S.cfg.rounds)return finalPhase();
+  S.round++;
+  const ks=Object.keys(THEMES);S.theme=ks[rnd(ks.length)];
+  const all=shuf(THEMES[S.theme]);S.card=all.slice(0,6);S.rest=all.slice(6);
+  S.sense=null;S.recall=null;S.res=null;S.ans={sense:{},recall:{}};
+  S.phase='show';phaseTimer(S.cfg.mem*1000,startSense);olBroadcast();
+}
+function startSense(){
+  const S=OL.S;
+  if(!S.deck.length)S.deck=shuf(SENSE.map((_,i)=>i));
+  const r=SENSE[S.deck.pop()],opts=shuf(r.slice(1));
+  S.sense={q:r[0],o:opts,a:opts.indexOf(r[1])};
+  S.phase='sense';phaseTimer(SENSE_SEC*1000,startRecall);olBroadcast();
+}
+function makeRecall(card,rest){
+  const t=['nth','missing','after'][rnd(3)];
+  if(t==='nth'){
+    const n=rnd(6),c=card[n],o=shuf([c,...shuf(card.filter((_,j)=>j!==n)).slice(0,3)]);
+    return {q:`刚才的物品里，第 ${n+1} 个是什么？`,o,a:o.indexOf(c)};
+  }
+  if(t==='missing'){
+    const c=rest[rnd(rest.length)],o=shuf([c,...shuf(card).slice(0,3)]);
+    return {q:'下面哪一样东西，刚才没有出现过？',o,a:o.indexOf(c)};
+  }
+  const k=rnd(5),c=card[k+1],others=card.filter((_,j)=>j!==k&&j!==k+1),o=shuf([c,...shuf(others).slice(0,3)]);
+  return {q:`刚才紧跟在「${card[k].replace(/^\S+\s/,'')}」后面出现的是哪一样？`,o,a:o.indexOf(c)};
+}
+function startRecall(){
+  const S=OL.S;
+  S.recall=makeRecall(S.card,S.rest);
+  S.phase='recall';phaseTimer(RECALL_SEC*1000,reveal);olBroadcast();
+}
+function score1(a,ans,mult,pen){
+  if(!a)return pen?{c:null,b:0,d:-1,ok:false,to:true}:{c:null,b:0,d:0,ok:null};
+  if(a.c==null||a.b<=0)return {c:null,b:0,d:0,ok:null};
+  const ok=a.c===ans;return {c:a.c,b:a.b,d:ok?a.b*mult:-a.b,ok};
+}
+function reveal(){
+  const S=OL.S;
+  const rows=[];
+  S.players.forEach(p=>{
+    if(p.spec)return;
+    const s=score1(S.ans.sense[p.i],S.sense.a,1,p.connected),r=score1(S.ans.recall[p.i],S.recall.a,2,p.connected);
+    p.score+=s.d+r.d;if(s.ok)p.sc++;if(r.ok)p.rc++;p.best=Math.max(p.best,s.d,r.d);
+    rows.push({i:p.i,s,r});
+  });
+  S.res={rows};S.phase='reveal';
+  if(S.cfg.spectator)phaseTimer(S.cfg.resSec*1000,nextRound);else phaseTimer(0);
+  olBroadcast();
+}
+function finalPhase(){const S=OL.S;S.phase='final';phaseTimer(0);olBroadcast()}
+function toLobby(){const S=OL.S;S.phase='lobby';S.round=0;phaseTimer(0);olBroadcast()}
+function allLocked(){
+  const S=OL.S,key=S.phase,ps=S.players.filter(p=>!p.spec&&p.connected);
+  return ps.length>0&&ps.every(p=>S.ans[key][p.i]);
+}
+function checkLocked(){
+  const S=OL.S;
+  if(S.phase==='sense'&&allLocked())startSense_done();
+  else if(S.phase==='recall'&&allLocked())reveal();
+  else return false;
+  return true;
+}
+function startSense_done(){startRecall()}
+function olAct(i,m){
+  const S=OL.S;if(!S)return;const p=S.players[i];if(!p)return;
+  const ctl=controller();
+  if(m.t==='cfg'&&i===ctl&&S.phase==='lobby'){
+    if([5,8,10].includes(m.rounds))S.cfg.rounds=m.rounds;
+    if([6,8,12].includes(m.mem))S.cfg.mem=m.mem;
+  }else if(m.t==='start'&&i===ctl&&S.phase==='lobby'){
+    if(S.players.filter(q=>!q.spec).length<2)return;
+    return startGame();
+  }else if(m.t==='ans'&&!p.spec&&(S.phase==='sense'||S.phase==='recall')){
+    const key=S.phase;if(S.ans[key][i])return;
+    if(m.k!==S.round+key)return; // 防止卡在阶段切换瞬间的旧答案被记到下一题
+    let c=Number.isInteger(m.c)&&m.c>=0&&m.c<4?m.c:null,b=Number.isInteger(m.b)&&m.b>=0&&m.b<=3?m.b:0;
+    if(c==null||b===0){c=null;b=0;if(p.pass<=0)return;p.pass--}
+    S.ans[key][i]={c,b};
+    if(checkLocked())return;
+  }else if(m.t==='next'&&i===ctl&&S.phase==='reveal'){
+    return nextRound();
+  }else if(m.t==='again'&&i===ctl&&S.phase==='final'){
+    return toLobby();
+  }else return;
+  olBroadcast();
+}
+// 每个玩家只能看到自己该看的东西：答案、别人的选择在揭晓前不会下发
+function viewFor(i){
+  const S=OL.S,ph=S.phase,key=ph;
+  const v={me:i,phase:ph,code:OL.code,round:S.round,total:S.cfg.rounds,cfg:S.cfg,ctl:controller(),
+    remain:S.deadline?Math.max(0,S.deadline-Date.now()):0,theme:S.theme,pass:S.players[i].pass,
+    players:S.players.map(p=>({name:p.name,spec:!!p.spec,score:p.score,on:p.connected,lock:!!(S.ans[key]&&S.ans[key][p.i]),sc:p.sc,rc:p.rc,best:p.best}))};
+  if(ph==='show'||ph==='reveal')v.card=S.card;
+  if(S.sense&&(ph==='sense'||ph==='reveal'))v.sense={q:S.sense.q,o:S.sense.o};
+  if(S.recall&&(ph==='recall'||ph==='reveal'))v.recall={q:S.recall.q,o:S.recall.o};
+  if(S.ans[key]&&S.ans[key][i])v.mine=S.ans[key][i];
+  if(ph==='reveal')v.res={rows:S.res.rows,sa:S.sense.a,ra:S.recall.a};
+  if(ph==='final'){
+    const ps=S.players.filter(p=>!p.spec);
+    const top=f=>{const m=Math.max(...ps.map(f));return m>0?ps.filter(p=>f(p)===m).map(p=>p.name).join('、'):'—'};
+    v.awards=[['🧠 过目不忘奖（记忆答对最多）',top(p=>p.rc)],['📚 常识担当（常识答对最多）',top(p=>p.sc)],['🎰 赌神奖（单次赢得最多）',top(p=>p.best)]];
+  }
+  return v;
+}
+function olBroadcast(){
+  const S=OL.S;if(!S)return;
+  S.players.forEach(p=>{
+    const v=viewFor(p.i);
+    if(p.i===0)olRender(v);
+    else if(p.conn&&p.connected){try{p.conn.send({t:'view',view:v})}catch(e){}}
+  });
+}
+
+// ================= 联网（PeerJS 点对点） =================
+function olReset(){
+  try{clearInterval(OL.tk);clearInterval(OL.hb)}catch(e){}
+  try{OL.wl&&OL.wl.release()}catch(e){}
+  try{OL.S&&clearTimeout(OL.S.th)}catch(e){}
+  try{OL.peer&&OL.peer.destroy()}catch(e){}
+  Object.keys(OL).forEach(k=>delete OL[k]);
+}
+const RC={joined:false,n:0};
+const TOK=(ssGet()||{}).tok||Math.random().toString(36).slice(2)+Date.now().toString(36);
+async function olWake(){try{if(navigator.wakeLock&&!OL.wl){OL.wl=await navigator.wakeLock.request('screen');OL.wl.addEventListener('release',()=>{OL.wl=null})}}catch(e){}}
+function rcBanner(on){
+  let e=$('rcb');
+  if(on){if(!e){e=document.createElement('div');e.id='rcb';document.body.appendChild(e)}e.textContent='🔌 连接断开，正在重连…'}
+  else if(e&&e.remove)e.remove();
+}
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&OL.peer){olWake();try{if(OL.conn&&OL.conn.open)OL.conn.send({t:'ping'})}catch(e){}}
+});
+function olFatal(msg){
+  clearInterval(OL.tk);
+  app(`<div class="card" style="text-align:center;margin-top:40px"><div class="big">😵</div><h2>${esc(msg)}</h2><button class="btn" onclick="home()">回到首页</button></div>`);
+}
+function home(){
+  RC.joined=false;ssSet(null);rcBanner(false);olReset();
+  app(`<div class="big">🧠🎲</div><h1 style="text-align:center">脑力对赌</h1>
+  <p class="sub" style="text-align:center">考常识，也考记性。每个人用自己的手机，敢不敢押注？</p>
+  <button class="btn" onclick="hostScreen()">📱 创建房间</button><div class="gap"></div>
+  <button class="btn blue" onclick="joinScreen()">🔑 加入房间</button>
+  <div class="card" style="margin-top:18px"><details><summary>玩法说明</summary>
+  <p>每回合三步：<br>① <b>记</b>：屏幕上亮出 6 样东西，限时记住它们的顺序。<br>
+  ② <b>常识题</b>：马上答一道常识题（这是在干扰你的记忆）。<br>
+  ③ <b>回忆题</b>：问刚才那 6 样东西的细节。<br>
+  每题先选答案，再押 1～3 分。常识题答对 +押注、答错 −押注；<b>回忆题答对 +2倍押注</b>、答错 −押注。没把握可以弃权，不输不赢。</p>
+  <p>开局每人 10 分，最后分数最高的人获胜。至少 2 位玩家，最多 8 位。</p></details></div>`);
+}
+
+function hostScreen(){
+  app(`<h2>创建房间</h2><div class="card"><h2>这台设备用来…</h2>
+  <label class="row" style="margin:8px 0"><input type="radio" name="hm" value="play" checked> 🎮 我也一起玩</label>
+  <label class="row" style="margin:8px 0"><input type="radio" name="hm" value="tv"> 📺 接电视/投影当大屏（只显示公共信息，不参与）</label></div>
+  <div class="card"><h2>名字</h2><input type="text" id="nm" maxlength="8" value="${esc(lsGet('nldd_name')||'房主')}"></div>
+  <button class="btn" onclick="hostStart($('nm').value,document.querySelector('input[name=hm]:checked').value==='tv')">创建</button><div class="gap"></div><button class="btn ghost" onclick="home()">← 返回</button>`);
+}
+function hostStart(name,tv){
+  if(typeof Peer==='undefined'){olFatal('联机组件没加载成功，请检查网络后刷新页面');return}
+  name=(name||'').trim().slice(0,8)||(tv?'大屏':'房主');if(!tv)lsSet('nldd_name',name);
+  olReset();
+  app(`<div class="card" style="text-align:center;margin-top:40px"><h2>正在创建房间…</h2></div>`);
+  const code=Array.from({length:4},()=>CODECH[rnd(CODECH.length)]).join('');
+  const peer=new Peer('nldd-'+code);
+  OL.peer=peer;OL.isHost=true;OL.code=code;OL.me=0;
+  let opened=false;
+  peer.on('open',()=>{opened=true;olWake();OL.S=newState(name,tv);olBroadcast()});
+  peer.on('connection',conn=>{
+    conn.on('data',m=>{try{hostMsg(conn,m)}catch(e){console.error(e)}});
+    conn.on('close',()=>olDrop(conn));
+  });
+  peer.on('error',e=>{
+    if(e.type==='unavailable-id'&&!opened){peer.destroy();hostStart(name,tv)}
+    else if(!opened)olFatal('创建房间失败：'+e.type);
+  });
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+}
+function hostMsg(conn,m){
+  const S=OL.S;if(!S)return;
+  if(m.t==='ping'){try{conn.send({t:'pong'})}catch(e){}return}
+  if(m.t==='join'){
+    let name=String(m.name||'').trim().slice(0,8)||'玩家';
+    const re=S.players.find(p=>p.i!==0&&p.name===name&&((m.tok&&p.tok===String(m.tok))||(!p.connected&&S.phase!=='lobby')));
+    if(re){ // 掉线重连：同名接管座位
+      const old=re.conn;re.conn=conn;re.connected=true;conn._pi=re.i;
+      if(old&&old!==conn){try{old.close()}catch(e){}}
+      olBroadcast();return;
+    }
+    if(S.phase!=='lobby'){conn.send({t:'reject',msg:'游戏已经开始了，进不去啦（掉线重连请用原来的名字）'});return}
+    if(S.players.filter(q=>!q.spec).length>=MAXP){conn.send({t:'reject',msg:'房间已满（最多 '+MAXP+' 位玩家）'});return}
+    const base=name;let n=2;while(S.players.some(q=>q.name===name))name=base+n++;
+    const p={i:S.players.length,name,conn,connected:true,score:10,sc:0,rc:0,best:0,pass:2,tok:String(m.tok||'')};
+    S.players.push(p);conn._pi=p.i;olBroadcast();return;
+  }
+  if(conn._pi==null)return;
+  olAct(conn._pi,m);
+}
+function olDrop(conn){
+  const S=OL.S;if(!S||conn._pi==null)return;
+  const i=conn._pi;
+  if(S.phase==='lobby'){
+    S.players=S.players.filter(p=>p.i!==i);
+    S.players.forEach((p,k)=>{p.i=k;if(p.conn)p.conn._pi=k});
+  }else{
+    const p=S.players[i];if(!p||p.conn!==conn)return;
+    p.connected=false;
+    if(checkLocked())return;
+  }
+  olBroadcast();
+}
+
+function joinScreen(prefill){
+  const qs=new URLSearchParams(location.search);
+  const code=(prefill||qs.get('room')||'').toUpperCase();
+  app(`<h2>加入房间</h2><div class="card"><h2>房间码</h2><input type="text" id="rc" maxlength="4" value="${esc(code)}" style="text-transform:uppercase;font-size:26px;letter-spacing:6px;text-align:center"></div>
+  <div class="card"><h2>你的名字</h2><input type="text" id="nm" maxlength="8" value="${esc(lsGet('nldd_name'))}" placeholder="例如：小明"></div>
+  <button class="btn" onclick="olJoin($('rc').value,$('nm').value)">加入</button><div class="gap"></div><button class="btn ghost" onclick="home()">← 返回</button>`);
+}
+function olJoin(code,name,retry){
+  code=(code||'').trim().toUpperCase();name=(name||'').trim().slice(0,8);
+  if(code.length!==4||!name){joinScreen(code);return}
+  if(typeof Peer==='undefined'){olFatal('联机组件没加载成功，请检查网络后刷新页面');return}
+  lsSet('nldd_name',name);
+  const keep=retry?{draft:OL.draft,dk:OL.dk,view:OL.view}:null;
+  olReset();if(keep){OL.draft=keep.draft;OL.dk=keep.dk;OL.view=keep.view}
+  if(!retry){RC.joined=false;RC.n=0;app(`<div class="card" style="text-align:center;margin-top:40px"><h2>正在连接房间 ${esc(code)}…</h2></div>`)}
+  const peer=new Peer();OL.peer=peer;OL.isHost=false;
+  let done=false,to=null;
+  const lost=why=>{
+    if(done)return;done=true;clearTimeout(to);clearInterval(OL.hb);
+    if(RC.joined&&RC.n<8){RC.n++;rcBanner(true);setTimeout(()=>{if(RC.joined)olJoin(code,name,true)},1200+RC.n*600)}
+    else{RC.joined=false;olFatal(why)}
+  };
+  to=setTimeout(()=>lost('连接超时：请确认房间码正确、房主页面还开着，或换同一个 Wi-Fi 再试'),15000);
+  peer.on('open',()=>{
+    const conn=peer.connect('nldd-'+code,{reliable:true});OL.conn=conn;
+    conn.on('open',()=>{conn.send({t:'join',name,tok:TOK})});
+    conn.on('data',m=>{
+      OL.last=Date.now();
+      if(m.t==='view'){
+        clearTimeout(to);RC.joined=true;RC.n=0;rcBanner(false);ssSet({code,name,tok:TOK});olWake();
+        if(!OL.hb){OL.last=Date.now();OL.hb=setInterval(()=>{
+          if(Date.now()-OL.last>15000){try{conn.close()}catch(e){}lost('和房主的连接断开了')}
+          else{try{conn.send({t:'ping'})}catch(e){}}
+        },5000)}
+        OL.me=m.view.me;olRender(m.view);
+      }else if(m.t==='reject'){done=true;clearTimeout(to);RC.joined=false;ssSet(null);olFatal(m.msg)}
+    });
+    conn.on('close',()=>lost('和房主的连接断开了（可以用同一个名字重新加入）'));
+  });
+  peer.on('error',e=>{
+    if(e.type==='peer-unavailable'&&!RC.joined){done=true;clearTimeout(to);ssSet(null);olFatal('找不到这个房间，请检查房间码')}
+    else lost('连接出错：'+e.type);
+  });
+}
+function olSend(m){OL.isHost?olAct(0,m):(OL.conn&&OL.conn.send(m))}
+
+// ================= 界面 =================
+function olRender(v){
+  OL.view=v;
+  const key=v.round+v.phase;
+  if(OL.dk!==key){OL.dk=key;OL.draft={c:null,b:1};OL.tot=v.remain}
+  OL.dl=Date.now()+v.remain;
+  clearInterval(OL.tk);
+  if(v.remain>0)OL.tk=setInterval(tickCd,200);
+  const me=v.players[v.me],tv=!!(me&&me.spec);
+  const f={lobby:vLobby,show:vShow,sense:vQ,recall:vQ,reveal:vReveal,final:vFinal}[v.phase];
+  app(f(v,tv),tv);
+  if(v.phase==='lobby')drawQR(v);
+  tickCd();
+}
+function tickCd(){
+  const r=Math.max(0,(OL.dl||0)-Date.now()),c=$('cd'),b=$('bar');
+  if(c)c.textContent=Math.ceil(r/1000)+'s';
+  if(b)b.style.width=(OL.tot?Math.min(100,r/OL.tot*100):0)+'%';
+}
+const timerBar=()=>`<div class="cdn" id="cd"></div><div class="bar"><i id="bar"></i></div>`;
+function drawQR(v){
+  const el=$('qr');if(!el||typeof QRCode==='undefined')return;
+  try{new QRCode(el,{text:location.origin+location.pathname+'?room='+v.code,width:150,height:150})}catch(e){}
+}
+function plist(v,showLock){
+  return `<div class="row">${v.players.map(p=>`<span class="chip ${p.on?'':'off'}">${p.spec?'📺':'🙂'} ${esc(p.name)}${showLock&&!p.spec?(p.lock?' <span class="lk">✔</span>':' …'):''}</span>`).join('')}</div>`;
+}
+function vLobby(v,tv){
+  const ps=v.players.filter(p=>!p.spec),isCtl=v.me===v.ctl;
+  const opt=(lab,cur,vals,key)=>`<div class="row" style="margin:6px 0"><span>${lab}</span>${vals.map(x=>`<span class="chip ${cur===x?'on':''}" onclick="olSend({t:'cfg',${key}:${x}})" style="cursor:pointer">${x}${key==='mem'?' 秒':' 轮'}</span>`).join('')}</div>`;
+  return `<h2>房间 ${tv?'':'（把房间码告诉朋友）'}</h2>
+  <div class="card"><div class="code">${esc(v.code)}</div><div style="display:flex;justify-content:center;margin:12px 0"><div id="qr"></div></div>
+  <p class="sub" style="text-align:center">手机扫码，或打开本页面选「加入房间」输入房间码</p></div>
+  <div class="card"><h2>玩家 ${ps.length}/${MAXP}</h2>${plist(v,false)}</div>
+  ${isCtl?`<div class="card"><h2>设置</h2>${opt('回合数',v.cfg.rounds,[5,8,10],'rounds')}${opt('记忆时间',v.cfg.mem,[6,8,12],'mem')}</div>
+  <button class="btn" onclick="olSend({t:'start'})" ${ps.length<2?'disabled':''}>${ps.length<2?'至少需要 2 位玩家':'开始游戏'}</button>`
+  :`<p class="sub" style="text-align:center">${tv?'等待玩家加入…':'等待房主开始…'}</p>`}`;
+}
+function vShow(v,tv){
+  return `<span class="tag">第 ${v.round}/${v.total} 回合</span> <span class="tag" style="background:#4dabf7">① 记住它们！</span>${timerBar()}
+  <h2>场景：${esc(v.theme)}</h2>
+  <div class="cardlist">${v.card.map((c,k)=>`<div class="item"><small>第 ${k+1} 个</small>${esc(c)}</div>`).join('')}</div>
+  <p class="sub" style="text-align:center">记住物品和顺序——接下来有一道常识题来捣乱</p>`;
+}
+function vQ(v,tv){
+  const rec=v.phase==='recall',q=rec?v.recall:v.sense;
+  const hdr=`<span class="tag">第 ${v.round}/${v.total} 回合</span> <span class="tag" style="background:${rec?'#ff8787':'#51cf66'}">${rec?'③ 回忆题（答对 ×2）':'② 常识题'}</span>${timerBar()}`;
+  if(tv)return `${hdr}<div class="card"><div class="q">${esc(q.q)}</div>${q.o.map((o,k)=>`<div class="opt"><b>${L[k]}</b>${esc(o)}</div>`).join('')}</div>
+    <div class="card"><h2>已锁定答案</h2>${plist(v,true)}</div>`;
+  const mine=v.mine,d=OL.draft,locked=!!mine;
+  const selC=locked?mine.c:d.c,selB=locked?mine.b:d.b;
+  return `${hdr}<div class="card"><div class="q">${esc(q.q)}</div></div>
+  ${q.o.map((o,k)=>`<button class="opt ${selC===k?'sel':''}" ${locked?'disabled':`onclick="pick(${k})"`}><b>${L[k]}</b>${esc(o)}</button>`).join('')}
+  ${locked
+   ?`<div class="card" style="text-align:center">${mine.b>0?`✔ 已锁定：${L[mine.c]}，押 ${mine.b} 分`:'✔ 已弃权'}<br><span class="sub">等待其他人… ${v.players.filter(p=>!p.spec&&p.lock).length}/${v.players.filter(p=>!p.spec).length}</span></div>`
+   :`<div class="row" style="margin-top:10px"><span>押注：</span></div>
+     <div class="bets">${[1,2,3].map(n=>`<button class="btn ${selB===n?'':'ghost'}" onclick="bet(${n})">${n} 分</button>`).join('')}</div>
+     <button class="btn" onclick="lockIn()" ${d.c==null?'disabled':''}>锁定答案</button><div class="gap"></div>
+     <button class="btn ghost" onclick="sendAns(null,0)" ${v.pass>0?'':'disabled'}>没把握，弃权（不输不赢）· 剩 ${v.pass||0} 次</button>
+     <p class="sub" style="text-align:center;font-size:13px">每局只有 2 次弃权机会；超时没答会扣 1 分</p>`}`;
+}
+function pick(k){OL.draft.c=k;olRender(OL.view)}
+function bet(n){OL.draft.b=n;olRender(OL.view)}
+function sendAns(c,b){const v=OL.view;olSend({t:'ans',k:v.round+v.phase,c,b})}
+function lockIn(){if(OL.draft.c==null)return;sendAns(OL.draft.c,OL.draft.b)}
+function cell(r,mult){
+  if(r.to)return '<span class="dn">超时 -1</span>';
+  if(r.ok===null)return '<span class="sub">弃权</span>';
+  return `<span class="${r.ok?'up':'dn'}">${r.ok?'✅':'❌'} ${r.d>0?'+':''}${r.d}</span>`;
+}
+function vReveal(v,tv){
+  const res=v.res,isCtl=v.me===v.ctl;
+  const rows=res.rows.slice().sort((a,b)=>v.players[b.i].score-v.players[a.i].score);
+  const mine=res.rows.find(r=>r.i===v.me);
+  const qs=(q,a,title,pr)=>`<div class="card"><span class="tag">${title}</span><div class="q" style="margin:8px 0;font-size:${tv?30:18}px">${esc(q.q)}</div><div class="opt ok"><b>${L[a]}</b>${esc(q.o[a])} ✔</div>${pr&&pr.c!=null&&pr.c!==a?`<div class="opt no"><b>${L[pr.c]}</b>${esc(q.o[pr.c])}（你的选择）</div>`:''}</div>`;
+  return `<span class="tag">第 ${v.round}/${v.total} 回合 · 揭晓</span>${v.remain?timerBar():''}
+  <div class="card"><h2>本回合战况</h2><table><tr><th>玩家</th><th>常识</th><th>回忆</th><th>总分</th></tr>
+  ${rows.map(r=>`<tr ${r.i===v.me?'style="background:#2d2d5c"':''}><td>${esc(v.players[r.i].name)}</td><td>${cell(r.s)}</td><td>${cell(r.r)}</td><td><b>${v.players[r.i].score}</b></td></tr>`).join('')}</table></div>
+  ${tv?'':isCtl?`<button class="btn" onclick="olSend({t:'next'})">${v.round>=v.total?'查看最终结果':'下一回合'}</button>`:'<p class="sub" style="text-align:center">等待房主进入下一回合…</p>'}
+  <div class="gap"></div>
+  ${qs(v.sense,res.sa,'常识题',mine&&mine.s)}${qs(v.recall,res.ra,'回忆题',mine&&mine.r)}
+  <div class="card"><h2>刚才的 ${esc(v.theme)}（按顺序）</h2><div class="cardlist">${v.card.map((c,k)=>`<div class="item"><small>${k+1}</small>${esc(c)}</div>`).join('')}</div></div>`;
+}
+function vFinal(v,tv){
+  const ps=v.players.map((p,i)=>({...p,i})).filter(p=>!p.spec).sort((a,b)=>b.score-a.score);
+  const medal=['🥇','🥈','🥉'];
+  return `<div class="big">🏆</div><h1 style="text-align:center">${esc(ps[0].name)} 获胜！</h1>
+  <div class="card"><table><tr><th>玩家</th><th>常识对</th><th>记忆对</th><th>总分</th></tr>
+  ${ps.map((p,k)=>`<tr><td>${medal[k]||''} ${esc(p.name)}</td><td>${p.sc}</td><td>${p.rc}</td><td><b>${p.score}</b></td></tr>`).join('')}</table></div>
+  <div class="card"><h2>特别奖</h2>${v.awards.map(a=>`<p>${a[0]}<br><b>${esc(a[1])}</b></p>`).join('')}</div>
+  ${tv?'':v.me===v.ctl?`<button class="btn" onclick="olSend({t:'again'})">再来一局（回到房间）</button>`:'<p class="sub" style="text-align:center">等待房主…</p>'}
+  <div class="gap"></div><button class="btn ghost" onclick="home()">回到首页</button>`;
+}
+
+// ================= 启动 =================
+if(typeof document!=='undefined'&&!window.__TEST__){
+  const ss=ssGet(),qs=new URLSearchParams(location.search);
+  if(ss&&ss.code&&ss.name){RC.joined=true;app('<div class="card" style="text-align:center;margin-top:40px"><h2>正在重新连接…</h2></div>');olJoin(ss.code,ss.name,false)}
+  else if(qs.get('room'))joinScreen();
+  else home();
+}
+</script>
+</body>
+</html>
