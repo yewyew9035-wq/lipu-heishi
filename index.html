@@ -266,7 +266,7 @@ function setup(){
   app(`<button class="btn ghost" style="margin-bottom:8px" onclick="home()">← 返回首页</button><div class="big">🐔🧦🥮🦆🧀</div><h1 style="text-align:center">离谱黑市</h1><p class="sub" style="text-align:center">一台设备传着玩 · 2–6 人 · 靠听八卦和胆量发家致富</p>
   <div class="card"><h2>玩家人数</h2><div class="seg">${[2,3,4,5,6].map(n=>`<button class="${c.n==n?'on':''}" onclick="cfg('n',${n})">${n}</button>`).join('')}</div></div>
   <div class="card"><h2>摊主名字</h2>${Array.from({length:c.n},(_,i)=>`<div class="row" style="margin:6px 0"><span>${EMOJI[i]}</span><input type="text" value="${esc(c.names[i])}" maxlength="8" oninput="window._cfg.names[${i}]=this.value"></div>`).join('')}</div>
-  <div class="card"><h2>题库（可多选混搭）</h2>${packBar(c.packs,id=>`togglePack('${id}')`)}<p class="sub" style="margin:8px 0 0">本局从 ${packPool(c.packs).length} 种商品里抽 5 种。美股八卦纯属虚构，非投资建议。</p></div>
+  <div class="card"><h2>选择题库</h2>${packBar(c.packs,id=>`togglePack('${id}')`)}<p class="sub" style="margin:8px 0 0">本局从这个题库的 ${packPool(c.packs).length} 种商品里抽 5 种。美股八卦纯属虚构，非投资建议。</p></div>
   <div class="card"><h2>回合数</h2><div class="seg">${[6,8,10].map(n=>`<button class="${c.rounds==n?'on':''}" onclick="cfg('rounds',${n})">${n}</button>`).join('')}</div>
   <label class="row" style="margin-top:12px"><input type="checkbox" ${c.timer?'checked':''} onchange="window._cfg.timer=this.checked"> 下单限时 30 秒（手忙脚乱更好笑）</label></div>
   <button class="btn" onclick="start()">开张！</button>
@@ -279,7 +279,7 @@ function setup(){
   5️⃣ 随机一位幸运（倒霉）摊主遭遇离谱意外。</p></details></div>`);
 }
 function cfg(k,v){window._cfg[k]=v;setup()}
-function togglePack(id){const c=window._cfg,a=c.packs.includes(id)?c.packs.filter(x=>x!==id):[...c.packs,id];if(packOk(a)){c.packs=a;setup()}}
+function togglePack(id){window._cfg.packs=[id];setup()}
 
 function start(){
   const c=window._cfg;
@@ -749,7 +749,7 @@ function olLobby(v){
     :`<div class="card" style="text-align:center"><p class="sub" style="margin:0">已加入房间 <b>${esc(v.code)}</b>！等待开始 ⏳</p></div>`;
   const players=`<div class="card"><h2>玩家（${act.length}/6）</h2>${v.players.map(p=>`<div class="log">${olP(v,p.i)}${p.i===0?` <span class="pill">${p.spec?'大屏':'房主'}</span>`:''}${p.i===v.me?' <span class="pill">你</span>':''}</div>`).join('')}</div>`;
   const pks=v.cfg.packs||['absurd'];
-  const cfg=host?`<div class="card"><h2>题库（可多选混搭）</h2>${packBar(pks,id=>`olSend({t:'cfg',packs:${JSON.stringify(pks.includes(id)?pks.filter(x=>x!==id):[...pks,id])}})`)}<p class="sub" style="margin:8px 0 14px">本局从 ${packPool(pks).length} 种商品里抽 5 种。美股八卦纯属虚构，非投资建议。</p><h2>回合数</h2><div class="seg">${[6,8,10].map(n=>`<button class="${v.cfg.rounds===n?'on':''}" onclick="olSend({t:'cfg',rounds:${n}})">${n}</button>`).join('')}</div>
+  const cfg=host?`<div class="card"><h2>选择题库</h2>${packBar(pks,id=>`olSend({t:'cfg',packs:['${id}']})`)}<p class="sub" style="margin:8px 0 14px">本局从这个题库的 ${packPool(pks).length} 种商品里抽 5 种。美股八卦纯属虚构，非投资建议。</p><h2>回合数</h2><div class="seg">${[6,8,10].map(n=>`<button class="${v.cfg.rounds===n?'on':''}" onclick="olSend({t:'cfg',rounds:${n}})">${n}</button>`).join('')}</div>
   <label class="row" style="margin-top:12px"><input type="checkbox" ${v.cfg.timer?'checked':''} onchange="olSend({t:'cfg',timer:this.checked})"> 下单限时 30 秒</label>
   <h2 style="margin-top:14px">讨论时间（到点自动开始下单）</h2><div class="seg">${[[0,'手动'],[45,'45秒'],[60,'60秒'],[90,'90秒']].map(([n,t])=>`<button class="${v.cfg.discussSec===n?'on':''}" onclick="olSend({t:'cfg',discussSec:${n}})">${t}</button>`).join('')}</div>
   <h2 style="margin-top:14px">揭晓停留（到点自动下一天）</h2><div class="seg">${[[0,'手动'],[15,'15秒'],[20,'20秒'],[30,'30秒']].map(([n,t])=>`<button class="${v.cfg.resultSec===n?'on':''}" onclick="olSend({t:'cfg',resultSec:${n}})">${t}</button>`).join('')}</div>
