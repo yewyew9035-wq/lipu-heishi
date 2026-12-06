@@ -263,7 +263,7 @@ function resolve(S){
   ent.forEach(e=>{
     const p=S.players[e.i];e.pts.total=e.pts.base+e.pts.speed+e.pts.kill+e.pts.survive;
     p.score+=e.pts.total;if(e.ok)p.st.ok++;if(e.rank===1)p.st.fast++;
-    if(!p.spent)p.tokens=Math.min(RULES.cap,p.tokens+1);
+    if(!p.spent)p.tokens=Math.min(RULES.cap,p.tokens+1);else if(p.tokens<1)p.tokens=1;
   });
   ent.sort((a,b)=>(b.ok-a.ok)||(a.rank||99)-(b.rank||99)||b.pts.total-a.pts.total);
   S.res={word:c.word,zh:c.zh,pos:c.pos,entries:ent,sabs:S.sabLog.map(s=>Object.assign({},s))};
@@ -312,7 +312,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const EMOJI=['🦊','🐼','🐸','🐙','🦄','🐯','🐧','🦉','🐳'],COLORS=['#ff8787','#74c0fc','#8ce99a','#ffd43b','#da77f2','#ffa94d','#66d9e8','#b197fc','#a9e34b'];
 const CODECH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const OL={};const RC={joined:false,n:0};
+const VER='1.2';const OL={};const RC={joined:false,n:0};
 function app(h){const a=$('app');if(a)a.innerHTML=h}
 function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -371,6 +371,7 @@ function olHostMsg(conn,m){
   const S=OL.S;if(!S||!m)return;
   if(m.t==='ping'){try{conn.send({t:'pong'})}catch(e){}return}
   if(m.t==='join'){
+    if(m.ver!==VER){conn.send({t:'reject',msg:'页面版本不一致，请把页面强制刷新（或关掉重开）后再加入'});return}
     let name=String(m.name||'').trim().slice(0,8)||'玩家';
     const re=S.players.find(p=>p.i!==0&&p.name===name&&(!p.connected||S.phase!=='lobby'));
     if(re){
@@ -478,7 +479,7 @@ function olJoin(code,name,retry){
   to=setTimeout(()=>lost('连接超时：请确认房间码正确、房主页面还开着，或换同一个 Wi-Fi 再试'),15000);
   peer.on('open',()=>{
     const conn=peer.connect('sspell-'+code,{reliable:true});OL.conn=conn;
-    conn.on('open',()=>{conn.send({t:'join',name})});
+    conn.on('open',()=>{conn.send({t:'join',name,ver:VER})});
     conn.on('data',m=>{
       OL.last=Date.now();
       if(m.t==='view'){
@@ -545,7 +546,7 @@ function olPlan(v){
   if(mine!==undefined){
     box=`<div class="card c"><div class="big pop">${mine?EFF[mine.type].emoji:'🕊️'}</div><h2>${mine?`你对 ${pTag(v,mine.target)} 使用了「${EFF[mine.type].name}」`:'你选择按兵不动'}</h2><div class="sub">只有你知道。等其他人出手…</div></div>`;
   }else{
-    box=`<div class="card"><h2>🎯 选择捣乱方式</h2><div class="eff">${effs.map(k=>`<button class="ef ${s.type===k?'on':''}" ${me.tokens<EFF[k].cost?'disabled':''} onclick="olSel('type','${k}')"><b>${EFF[k].emoji} ${EFF[k].name}</b> <span class="tag">🎟️×${EFF[k].cost}</span><br><span class="sub">${EFF[k].desc}</span></button>`).join('')}</div></div>
+    box=`<div class="card"><h2>🎯 选择捣乱方式</h2>${me.tokens<1?'<div class="warn">🎟️ 令牌用完了！本回合只能按兵不动，回合结束会补 1 个。</div>':me.tokens<2?'<div class="sub" style="margin-bottom:6px">你只有 1 个令牌，⏱️催命（要 2 个）暂时用不了</div>':''}<div class="eff">${effs.map(k=>`<button class="ef ${s.type===k?'on':''}" ${me.tokens<EFF[k].cost?'disabled':''} onclick="olSel('type','${k}')"><b>${EFF[k].emoji} ${EFF[k].name}</b> <span class="tag">🎟️×${EFF[k].cost}</span><br><span class="sub">${EFF[k].desc}</span></button>`).join('')}</div></div>
     <div class="card"><h2>👤 选择目标</h2><div class="tg">${v.players.filter(p=>!p.spec&&p.i!==v.me).map(p=>`<button class="tgb ${s.target===p.i?'on':''}" onclick="olSel('target',${p.i})">${pTag(v,p.i)}</button>`).join('')}</div></div>
     <button class="btn" ${s.type&&s.target!=null?'':'disabled'} onclick="olSabGo()">🤫 确认出手</button><div style="height:8px"></div>
     <button class="btn ghost" onclick="olSend({t:'sab',skip:true})">我不出手（省令牌，回合末 +1🎟️）</button>`;
