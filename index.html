@@ -76,6 +76,7 @@ const WHY={
  banana:{u:['我朋友看了香蕉的专场，笑得肚子疼','听说有综艺节目要请香蕉当嘉宾'],d:['我去看了一场，段子老得连我奶奶都能接下句','香蕉太熟，演出到一半就烂在台上了']},
  toilet:{u:['我邻居买了送礼，对方高兴得请他吃饭','听说有大企业年会要用它当“伴手礼”'],d:['我同事买了一卷，说擦起来像砂纸','有人发现“镀金”是黄色颜料，已经有人在投诉']}
 };
+const whyBox=(gk,open)=>{const W=WHY[gk];return `<details class="card" ${open?'open':''}><summary><b>📝 编故事素材${open?'':'（点开查看）'}</b></summary><p class="sub" style="margin:8px 0">想吹牛或装内幕人，可以照着这些编（和真相无关）：</p><div class="log">📈 <b>看涨说法</b><br>· ${esc(W.u[0])}<br>· ${esc(W.u[1])}</div><div class="log">📉 <b>看跌说法</b><br>· ${esc(W.d[0])}<br>· ${esc(W.d[1])}</div></details>`};
 let GOODS=[];
 const MACROS=[{e:'🚔',t:'黑市大扫荡',d:-0.15,x:'警察来了，所有商品价格 −15%！'},{e:'🎊',t:'黑市嘉年华',d:0.12,x:'全城狂欢，所有商品价格 +12%！'},{e:'🌪️',t:'龙卷风过境',d:-0.1,x:'仓库被吹散，所有商品价格 −10%！'},{e:'💸',t:'游客涌入',d:0.1,x:'游客来了乱买一通，所有商品价格 +10%！'}];
 const rg=()=>GOODS[Math.floor(Math.random()*GOODS.length)];
@@ -168,6 +169,7 @@ function peekShow(){
 function discuss(){
   app(`<div class="news">📰 ${G.rumor.text}</div>
   <div class="card"><h2>🗣️ 自由讨论时间</h2><p style="margin:0">内幕人已经看过真相——但没人知道是谁。吹牛、套话、互相甩锅，随便聊！聊完再依次秘密下单。</p></div>
+  ${whyBox(G.rumor.g.k,true)}
   <div class="card"><h2>📈 今日行情</h2>${priceTable()}</div>
   <button class="btn" onclick="cover()">讨论完了，开始下单 →</button>`);
 }
@@ -191,6 +193,7 @@ function drawOrder(){
    :`<div class="card" style="margin:12px 0"><small>你不是内幕人，只能靠直觉和别人的表演 🎭<br>📰 ${G.rumor.text}</small></div>`;
   app(`<div class="row"><h2 class="sp">${pname(p)}</h2>${G.timer?`<span id="t" class="timer">${G.left}s</span>`:''}</div>
   ${secret}
+  ${whyBox(G.rumor.g.k,false)}
   <div class="card"><div class="row"><b class="sp">现金 ${p.cash}💰 → 下单后 <span class="${ca<0?'dn':''}">${ca}💰</span></b></div>
   ${GOODS.map(g=>{const n=d[g.k];return `<div class="g"><div class="row"><div class="sp"><b>${g.e} ${g.n}</b> · ${G.prices[g.k]}💰<small>持有 ${p.inv[g.k]}${p.inv[g.k]===0?'（没有库存，今天买的货下一回合才能卖）':n===-p.inv[g.k]?'（已全部卖出）':''}　${n>0?`买入 ${n}（−${n*G.prices[g.k]}💰）`:n<0?`卖出 ${-n}（+${-n*G.prices[g.k]}💰）`:'不动'}</small></div>
    <div class="step"><button onclick="adj('${g.k}',-1)">−</button><b>${n>0?'+'+n:n}</b><button onclick="adj('${g.k}',1)">+</button></div></div></div>`}).join('')}</div>
@@ -447,7 +450,7 @@ function viewFor(i){
     players:S.players.map(q=>({i:q.i,name:q.name,connected:q.connected,sub:!!S.orders[q.i],ack:!!S.ack[q.i]})),
     macro:S.macro||null,rumor:S.rumor?{text:S.rumor.text,gk:S.rumor.gk}:null};
   if(p&&p.inv){v.mine={cash:p.cash,inv:p.inv}}
-  if(S.phase==='peek'||S.phase==='discuss'){
+  if(S.phase==='peek'||S.phase==='discuss'||S.phase==='order'){
     const ins=i===S.insider;
     v.peek={insider:ins,real:ins?S.rumor.real:null,dir:ins?S.rumor.dir:null,acked:!!S.ack[i]};
   }
@@ -537,10 +540,17 @@ function olPeek(v){
    <div class="log">📉 <b>看跌说法</b><br>· ${esc(W.d[0])}<br>· ${esc(W.d[1])}</div></div>
   <button class="btn" onclick="olSend({t:'ack'})">看完了 ✔</button>`);
 }
+function olRole(v){
+  const pk=v.peek,g=olG(v,v.rumor.gk);
+  if(!pk)return '';
+  return pk.insider?`<div class="secret">🕵️ <b>你是内幕人</b>（别说漏嘴）<br>真相：${pk.real?`传闻<b>是真的</b>，${g.e}${g.n}会${pk.dir>0?'涨 📈':'跌 📉'}。`:`传闻<b>是假的</b>！${g.e}${g.n}其实会${pk.dir>0?'跌 📉':'涨 📈'}。`}</div>`
+   :`<div class="card" style="margin:12px 0"><b>🙈 你不是内幕人</b><br><small>只知道公开传闻，可以假装自己是内幕人。</small></div>`;
+}
 function olDiscuss(v){
   app(`<div class="row"><h2 class="sp">第 ${v.round} / ${v.cfg.rounds} 天</h2><span class="pill">讨论中</span></div>
-  <div class="news">📰 ${esc(v.rumor.text)}</div>${olMacro(v)}
+  <div class="news">📰 ${esc(v.rumor.text)}</div>${olMacro(v)}${olRole(v)}
   <div class="card"><h2>🗣️ 自由讨论时间</h2><p style="margin:0">内幕人已经看过真相——但没人知道是谁。吹牛、套话、互相甩锅，当面聊！聊完由房主开始下单。</p></div>
+  ${whyBox(v.rumor.gk,true)}
   <div class="card"><h2>📈 今日行情</h2>${olPrices(v)}</div>
   ${v.me===0?`<button class="btn" onclick="olSend({t:'startOrder'})">讨论完了，开始下单 →</button>`:'<p class="sub" style="text-align:center">等房主开始下单…</p>'}`);
 }
@@ -560,7 +570,7 @@ function olOrderUI(v){
   }
   const d=OL.draft,ca=olCash(v);
   app(`<div class="row"><h2 class="sp">${olP(v,v.me)}</h2>${v.remain!=null?`<span id="t" class="timer">${Math.max(0,Math.ceil((OL.dl-Date.now())/1000))}s</span>`:''}</div>
-  <div class="card" style="margin:12px 0"><small>📰 ${esc(v.rumor.text)}${v.peek&&v.peek.insider?'<br>🕵️ 你是内幕人：'+(v.peek.real?'传闻为真':'传闻为假'):''}</small></div>
+  <div class="news" style="font-size:16px;padding:12px">📰 ${esc(v.rumor.text)}</div>${olMacro(v)}${olRole(v)}${whyBox(v.rumor.gk,false)}
   <div class="card"><div class="row"><b class="sp">现金 ${v.mine.cash}💰 → 下单后 <span class="${ca<0?'dn':''}">${ca}💰</span></b></div>
   ${v.goods.map(g=>{const n=d[g.k],h=v.mine.inv[g.k];return `<div class="g"><div class="row"><div class="sp"><b>${g.e} ${g.n}</b> · ${v.prices[g.k]}💰<small>持有 ${h}${h===0?'（没有库存，今天买的货下一回合才能卖）':n===-h?'（已全部卖出）':''}　${n>0?`买入 ${n}（−${n*v.prices[g.k]}💰）`:n<0?`卖出 ${-n}（+${-n*v.prices[g.k]}💰）`:'不动'}</small></div>
    <div class="step"><button onclick="olAdj('${g.k}',-1)">−</button><b>${n>0?'+'+n:n}</b><button onclick="olAdj('${g.k}',1)">+</button></div></div></div>`}).join('')}</div>
