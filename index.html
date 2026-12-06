@@ -704,6 +704,7 @@ function olRender(v){
   OL.view=v;clearInterval(OL.ak);codeBadge(v.code);RC.code=v.code;
   const f={lobby:olLobby,peek:olPeek,discuss:olDiscuss,order:olOrderUI,result:olResult,final:olFinalUI}[v.phase];
   if(v.phase!=='order'){clearInterval(OL.tk);OL.dk=null}
+  if(v.phase!=='peek')OL.acking=null;
   const appEl=document.getElementById('app');if(appEl)appEl.className=v.spec?'tv':'';
   if(v.spec&&['peek','discuss','order'].includes(v.phase)){olSpec(v)}
   else if(f)f(v);
@@ -761,18 +762,21 @@ function olLobby(v){
   <div style="height:10px"></div><button class="btn ghost" onclick="home()">离开</button>`);
   if(host&&url&&typeof QRCode!=='undefined'){try{new QRCode(document.getElementById('qr'),{text:url,width:tv?260:150,height:tv?260:150})}catch(e){}}
 }
+function olAck(){OL.acking=OL.view&&OL.view.round;olSend({t:'ack'});if(OL.view)olRender(OL.view)}
 function olPeek(v){
   const act=v.players.filter(p=>!p.spec),pk=v.peek,ack=act.filter(p=>p.connected&&p.ack).length,tot=act.filter(p=>p.connected).length;
-  if(pk.acked){
-    app(`<div class="row"><h2 class="sp">第 ${v.round} 天</h2><span class="pill">${ack}/${tot} 已看完</span></div>${newsList(v.rumors)}${olMacro(v)}
-    <div class="card" style="text-align:center"><div class="big">⏳</div><p class="sub" style="margin:0">等其他人偷看完…</p></div>
+  if(pk.acked||OL.acking===v.round){
+    const wait=act.filter(p=>p.connected&&!p.ack&&p.i!==v.me).map(p=>esc(p.name));
+    app(`<div class="row"><h2 class="sp">第 ${v.round} 天</h2><span class="pill">${ack}/${tot} 已看完</span></div>
+    <div class="card" style="text-align:center;border:2px solid #2f9e44;background:#ebfbee"><div class="big">✅</div><h2 style="margin:0">已确认！等待其他玩家…</h2><p class="sub" style="margin:6px 0 0">${wait.length?'还在看：'+wait.join('、'):'马上开始'}</p></div>
+    ${newsList(v.rumors)}${olMacro(v)}${pk.mine.length?pk.mine.map(r=>secretHtml(olG(v,r.gk),r)).join(''):notInsider}
     ${v.ctl?`<button class="btn ghost" onclick="olSend({t:'forcePeek'})">不等了，直接进入讨论</button>`:''}`);return;
   }
   app(`<div class="row"><h2 class="sp">第 ${v.round} / ${v.cfg.rounds} 天</h2><span class="pill">${ack}/${tot} 已看完</span></div>
   <h2 style="margin-top:8px">📰 今日传闻（${v.rumors.length} 条）</h2>${newsList(v.rumors)}${olMacro(v)}
   ${pk.mine.length?pk.mine.map(r=>secretHtml(olG(v,r.gk),r)).join(''):notInsider}
   ${whyBox(v.rumors.map(r=>r.gk),true)}
-  <button class="btn" onclick="olSend({t:'ack'})">看完了 ✔</button>`);
+  <button class="btn" onclick="olAck()">看完了 ✔</button>`);
 }
 function olRole(v){
   const pk=v.peek;if(!pk)return '';
