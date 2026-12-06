@@ -290,7 +290,7 @@ function viewFor(S,i,now){
   });
   if(S.phase==='plan'&&cur){
     const mine=S.sab[i];
-    v.plan={len:cur.word.length,pos:cur.pos,remainMs:Math.max(0,S.tp0+S.cfg.planSec*1000-now),mine:mine===undefined?undefined:mine,eff:Object.keys(EFF)};
+    v.plan={len:cur.word.length,pos:cur.pos,remainMs:Math.max(0,S.tp0+S.cfg.planSec*1000-now),sent:mine!==undefined,mine:mine||null,eff:Object.keys(EFF)};
   }
   if(S.phase==='spell'&&cur){
     const myfx=spec?[]:(S.fx[i]||[]),end=dl(S,i),hintAtMs=S.t0+spellMs(S)*RULES.hintAt;
@@ -312,7 +312,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const EMOJI=['🦊','🐼','🐸','🐙','🦄','🐯','🐧','🦉','🐳'],COLORS=['#ff8787','#74c0fc','#8ce99a','#ffd43b','#da77f2','#ffa94d','#66d9e8','#b197fc','#a9e34b'];
 const CODECH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const VER='1.2';const OL={};const RC={joined:false,n:0};
+const VER='1.3';const OL={};const RC={joined:false,n:0};
 function app(h){const a=$('app');if(a)a.innerHTML=h}
 function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -504,7 +504,7 @@ function olRender(v){
   if(document.body&&document.body.classList)document.body.classList[spec?'add':'remove']('tv');
   const key=v.phase+v.round+(spec?'s':'p');
   if(v.phase==='spell'&&!spec&&OL.key===key&&OL.sentShown===v.spell.submitted){olSpellPatch(v);return}
-  if(v.phase==='plan'&&!spec&&OL.key===key&&OL.planMine===(v.plan.mine!==undefined)&&$('sl2')){const e=$('sl2');e.innerHTML=scoreList(v,true);OL.view=v;return}
+  if(v.phase==='plan'&&!spec&&OL.key===key&&OL.planMine===!!v.plan.sent&&$('sl2')){const e=$('sl2');e.innerHTML=scoreList(v,true);OL.view=v;return}
   OL.key=key;clearInterval(OL.tk);
   if(spec)return olSpec(v);
   ({lobby:olLobby,plan:olPlan,spell:olSpell,result:olResult,final:olFinal}[v.phase]||olLobby)(v);
@@ -540,10 +540,10 @@ function olCfg(){olSend({t:'cfg',rounds:+$('c_r').value,spellSec:+$('c_s').value
 function olPlan(v){
   const P=v.plan,me=v.players[v.me];
   if(OL.selK!==v.round){OL.selK=v.round;OL.sel={type:null,target:null}}
-  const s=OL.sel,mine=P.mine;OL.planMine=mine!==undefined;
+  const s=OL.sel,mine=P.mine;OL.planMine=!!P.sent;
   const effs=Object.keys(EFF);
   let box;
-  if(mine!==undefined){
+  if(P.sent){
     box=`<div class="card c"><div class="big pop">${mine?EFF[mine.type].emoji:'🕊️'}</div><h2>${mine?`你对 ${pTag(v,mine.target)} 使用了「${EFF[mine.type].name}」`:'你选择按兵不动'}</h2><div class="sub">只有你知道。等其他人出手…</div></div>`;
   }else{
     box=`<div class="card"><h2>🎯 选择捣乱方式</h2>${me.tokens<1?'<div class="warn">🎟️ 令牌用完了！本回合只能按兵不动，回合结束会补 1 个。</div>':me.tokens<2?'<div class="sub" style="margin-bottom:6px">你只有 1 个令牌，⏱️催命（要 2 个）暂时用不了</div>':''}<div class="eff">${effs.map(k=>`<button class="ef ${s.type===k?'on':''}" ${me.tokens<EFF[k].cost?'disabled':''} onclick="olSel('type','${k}')"><b>${EFF[k].emoji} ${EFF[k].name}</b> <span class="tag">🎟️×${EFF[k].cost}</span><br><span class="sub">${EFF[k].desc}</span></button>`).join('')}</div></div>
